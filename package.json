@@ -1,0 +1,21 @@
+{
+  "name": "prompt-library-mcp",
+  "version": "0.1.0",
+  "description": "Minimal MCP server that serves a folder of markdown prompts to any MCP client (Claude Code, Claude Desktop, VS Code Copilot, Antigravity).",
+  "type": "module",
+  "main": "server.js",
+  "bin": {
+    "prompt-library-mcp": "server.js"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/smoke.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "yaml": "^2.9.1"
+  }
+}

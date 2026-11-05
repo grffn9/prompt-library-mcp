@@ -1,0 +1,49 @@
+// Starts the server over stdio and exercises every request it handles.
+import assert from "node:assert/strict";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const client = new Client({ name: "smoke-test", version: "0.0.0" });
+await client.connect(
+  new StdioClientTransport({ command: process.execPath, args: [path.join(root, "server.js")], stderr: "ignore" }),
+);
+
+try {
+  const { prompts } = await client.listPrompts();
+  const names = prompts.map((p) => p.name);
+  for (const n of ["code-review", "explain", "commit-message"]) assert.ok(names.includes(n), `missing prompt ${n}`);
+
+  const explain = prompts.find((p) => p.name === "explain");
+  assert.deepEqual(
+    explain.arguments.map((a) => [a.name, a.required]),
+    [["topic", true], ["level", false]],
+  );
+
+  const got = await client.getPrompt({ name: "explain", arguments: { topic: "closures", level: "beginner" } });
+  const text = got.messages[0].content.text;
+  assert.match(text, /Explain closures to someone at the beginner level/);
+  assert.doesNotMatch(text, /\{\{/);
+
+  await assert.rejects(client.getPrompt({ name: "explain", arguments: {} }), /Missing required argument/);
+  await assert.rejects(client.getPrompt({ name: "nope" }), /Unknown prompt/);
+
+  const { tools } = await client.listTools();
+  assert.deepEqual(tools.map((t) => t.name).sort(), ["get_prompt", "list_prompts"]);
+
+  const listed = await client.callTool({ name: "list_prompts", arguments: {} });
+  assert.match(listed.content[0].text, /- explain \(topic, level\?\)/);
+
+  const viaTool = await client.callTool({ name: "get_prompt", arguments: { name: "explain", arguments: { topic: "recursion" } } });
+  assert.ok(!viaTool.isError);
+  assert.match(viaTool.content[0].text, /Explain recursion/);
+
+  const badTool = await client.callTool({ name: "get_prompt", arguments: { name: "nope" } });
+  assert.equal(badTool.isError, true);
+
+  console.log(`ok: ${names.length} prompts, ${tools.length} tools`);
+} finally {
+  await client.close();
+}
