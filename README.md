@@ -39,6 +39,7 @@ Explain {{topic}} to someone at the {{level}} level.
 - **Arguments:** each `{{placeholder}}` in the body is an argument. An argument that isn't declared in the frontmatter is treated as optional, and if it isn't supplied it becomes an empty string.
 - **Subfolders:** allowed, which helps with organization. Names must be unique across all folders.
 - **Ignored files:** files starting with `_` (for example `_draft.md`) are skipped.
+- **Argument order:** Claude Code splits arguments on spaces, so prefer one-word arguments. Put any free-text argument last, make it optional, and have the prompt ask for it if it's missing.
 - **Prompts stored elsewhere:** set the `PROMPTS_DIR` environment variable to use a different folder, such as a private repo.
 
 ## Connecting clients
@@ -49,7 +50,9 @@ Explain {{topic}} to someone at the {{level}} level.
 claude mcp add prompt-library --scope user -- node /path/to/prompt-library-mcp/server.js
 ```
 
-Prompts appear as slash commands: `/mcp__prompt-library__code-review`.
+Type `/` and look for entries like `/prompt-library:code-review (MCP)`, or type the full form, `/mcp__prompt-library__code-review`. Run `/mcp` to check that the server is connected. In the Claude desktop app, a brand-new session doesn't list MCP prompts until its first message has been sent, because that's when MCP servers connect. To use a prompt as your opening message, ask for it by name, for example "use my create-prompt prompt", and the model will fetch it through `get_prompt`.
+
+Claude Code splits arguments on spaces, one word per argument: `/mcp__prompt-library__create-prompt repo` works, but a multi-word idea after it gets cut up. Leave free text off and give it in the chat instead.
 
 ### GitHub Copilot (VS Code)
 

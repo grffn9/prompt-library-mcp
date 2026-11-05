@@ -16,9 +16,11 @@ try {
   const names = prompts.map((p) => p.name);
   for (const n of ["code-review", "explain", "commit-message", "create-prompt"]) assert.ok(names.includes(n), `missing prompt ${n}`);
 
-  // create-prompt must expose exactly its two declared arguments (no stray placeholders in its body).
+  // create-prompt must expose exactly its two declared arguments (no stray placeholders in its body),
+  // output first: Claude Code splits arguments on whitespace, so the free-text one goes last.
   const creator = prompts.find((p) => p.name === "create-prompt");
-  assert.deepEqual(creator.arguments.map((a) => [a.name, a.required]), [["idea", true], ["output", true]]);
+  assert.deepEqual(creator.arguments.map((a) => [a.name, a.required]), [["output", false], ["idea", false]]);
+  await client.getPrompt({ name: "create-prompt", arguments: {} }); // runs with no arguments
   const creatorText = (await client.getPrompt({ name: "create-prompt", arguments: { idea: "IDEA-X", output: "repo" } }))
     .messages[0].content.text;
   assert.match(creatorText, /<idea>IDEA-X<\/idea>/);

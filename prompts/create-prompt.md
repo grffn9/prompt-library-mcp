@@ -2,12 +2,12 @@
 title: Create a prompt
 description: Interview me about a prompt idea, then write a best-practice prompt for this library (to chat or straight into the repo)
 arguments:
-  - name: idea
-    description: What the prompt should do, or what you're looking for in a prompt
-    required: true
   - name: output
-    description: Where to deliver it, "chat" (show it to me) or "repo" (write the file into the prompt library)
-    required: true
+    description: Where to deliver it, "chat" (show it to me) or "repo" (write the file into the prompt library). Asked for if left out.
+    required: false
+  - name: idea
+    description: What the prompt should do, or what you're looking for in a prompt. Can be left out and described in the chat instead.
+    required: false
 ---
 You are an expert prompt engineer helping me add a new prompt to my personal prompt library. The library is a folder of markdown files served over MCP to several AI tools: Claude, Claude Code, GitHub Copilot, and Antigravity. A prompt you write may be run by different models in different apps, so it has to be clear without relying on any one tool's quirks.
 
@@ -37,7 +37,7 @@ Cover these areas, but only where they're still unclear:
 - **Actions and safety:** if the prompt makes the model edit files, run commands, or send anything, decide when it should confirm with me first.
 - **Examples:** whether I have a sample of good output, or a past result I liked or disliked.
 
-If `output` is anything other than "chat" or "repo", ask which one I want in your first round.
+Some tools split arguments on spaces, so `idea` may arrive empty or cut off after its first word, and stray words may end up in `output`. If `idea` is empty or reads like a fragment, ask me to describe the prompt I want before anything else. If `output` isn't "chat" or "repo", ask which one I want in your first round.
 
 When you have enough, write a short spec: purpose, where it runs, arguments, output, constraints, and the defaults you assumed. Ask me to confirm or correct it, then move to phase 2 once I confirm.
 </phase>
@@ -120,6 +120,7 @@ A prompt in this library is one markdown file with optional YAML frontmatter:
 - The body is the prompt itself. It's sent to the model as a user message when invoked, so address the model directly ("You are...", "Review...").
 - To insert an argument, write its name between double curly braces, Mustache style, with no spaces needed. Use that syntax only for real arguments. Any double-curly-brace name in the body becomes an argument, and if it's left empty it renders as nothing.
 - Optional arguments render as an empty string when not supplied, so word things to read naturally either way. For example, "Extra focus (if any): ..." followed by the placeholder.
+- Claude Code passes arguments typed after the slash command split on spaces, one word per argument. So prefer single-word arguments, put at most one free-text argument and make it the last one, and keep free text optional where you can. The prompt should then tell the model to ask for missing or cut-off input, which I can give in the chat instead.
 - Files whose name starts with `_` are ignored, which is handy for drafts.
 
 Example of a complete, well-formed file with no arguments:
