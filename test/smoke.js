@@ -14,7 +14,16 @@ await client.connect(
 try {
   const { prompts } = await client.listPrompts();
   const names = prompts.map((p) => p.name);
-  for (const n of ["code-review", "explain", "commit-message"]) assert.ok(names.includes(n), `missing prompt ${n}`);
+  for (const n of ["code-review", "explain", "commit-message", "create-prompt"]) assert.ok(names.includes(n), `missing prompt ${n}`);
+
+  // create-prompt must expose exactly its two declared arguments (no stray placeholders in its body).
+  const creator = prompts.find((p) => p.name === "create-prompt");
+  assert.deepEqual(creator.arguments.map((a) => [a.name, a.required]), [["idea", true], ["output", true]]);
+  const creatorText = (await client.getPrompt({ name: "create-prompt", arguments: { idea: "IDEA-X", output: "repo" } }))
+    .messages[0].content.text;
+  assert.match(creatorText, /<idea>IDEA-X<\/idea>/);
+  assert.match(creatorText, /<output>repo<\/output>/);
+  assert.doesNotMatch(creatorText, /\{\{/);
 
   const explain = prompts.find((p) => p.name === "explain");
   assert.deepEqual(
@@ -35,6 +44,7 @@ try {
 
   const listed = await client.callTool({ name: "list_prompts", arguments: {} });
   assert.match(listed.content[0].text, /- explain \(topic, level\?\)/);
+  assert.match(listed.content[0].text, /^Prompts folder: .*prompts/);
 
   const viaTool = await client.callTool({ name: "get_prompt", arguments: { name: "explain", arguments: { topic: "recursion" } } });
   assert.ok(!viaTool.isError);

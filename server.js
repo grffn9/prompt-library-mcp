@@ -141,7 +141,9 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
   tools: [
     {
       name: "list_prompts",
-      description: "List the prompts in the user's prompt library, with their descriptions and arguments.",
+      description:
+        "List the prompts in the user's prompt library, with their descriptions and arguments, " +
+        "and the folder path where prompt files live (new prompts are added as <name>.md there).",
       inputSchema: { type: "object", properties: {} },
       annotations: { readOnlyHint: true },
     },
@@ -172,8 +174,9 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
   try {
     if (req.params.name === "list_prompts") {
       const prompts = [...(await loadPrompts()).values()];
-      if (!prompts.length) return text(`No prompts found in ${PROMPTS_DIR}`);
+      if (!prompts.length) return text(`Prompts folder: ${PROMPTS_DIR}\n\nNo prompts found.`);
       return text(
+        `Prompts folder: ${PROMPTS_DIR}\n\n` +
         prompts
           .map((p) => {
             const args = p.arguments.map((a) => (a.required ? a.name : `${a.name}?`)).join(", ");
