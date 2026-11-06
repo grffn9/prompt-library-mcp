@@ -20,6 +20,8 @@ The structure works because exams ask a predictable set of problem types. If the
 - **New material**: one or more of lecture notes, slides, homework, quizzes, exams, problem sets, concept checks, or similar.
 
 If either is missing, ask me for it before doing anything else. If I give you more than one existing note, ask which one the new material belongs to.
+
+Pasting from Obsidian often strips markdown syntax: `$` math delimiters, `#` heading markers, `**` bold markers, and `-` bullets, which can come through as `*` or as indentation only. Treat any of this as a paste artifact, not as my style. In the updated note, restore the syntax so it renders in Obsidian: wrap LaTeX in `$...$`, turn lines that are standalone section or method names into headings, and turn inline labels such as "Goal:" into bold labels. Restoring this syntax doesn't count as changing my text. Mention in the changelog that you restored it.
 </inputs>
 
 <instructions>
