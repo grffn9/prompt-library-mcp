@@ -1,5 +1,5 @@
 ---
-description: Implement a feature in this codebase with TDD, after clarifying questions and an agreed plan
+description: Implement a feature in this codebase with TDD after an agreed plan, then open a PR and address Copilot's review
 arguments:
   - name: feature
     description: What to build, in a sentence or two. Optional; if left out or cut off, you'll be asked for it in the chat.
@@ -45,7 +45,7 @@ Then stop and wait for my approval. Agreeing on the test list is the cheapest pl
 
 ## 4. Implement with TDD
 
-If you're on the default branch, create a feature branch with a short descriptive name first. If there are uncommitted changes, mention them before you start. Don't commit anything; I'll review and commit myself.
+If you're on the default branch, create a feature branch with a short descriptive name first. If there are uncommitted changes, mention them before you start, and leave them out of your commits.
 
 Then work through the planned tests one behavior at a time:
 
@@ -60,7 +60,7 @@ Stop and ask me when:
 - the repo has no test setup (propose one, including what you'd install)
 - something is hard to test meaningfully, such as UI rendering or an external service (suggest an approach, such as a fake or a seam)
 - you find the plan is wrong or needs to grow
-- a step is destructive or hard to undo: deleting files, adding dependencies beyond the plan, database migrations, or anything touching shared or remote state
+- a step is destructive or hard to undo: deleting files, adding dependencies beyond the plan, database migrations, or anything touching shared or remote state other than pushing your branch and opening the PR in phase 6
 
 Keep to the approved plan. If you notice unrelated bugs or worthwhile refactors, note them for the report instead of doing them.
 
@@ -68,12 +68,25 @@ Keep to the approved plan. If you notice unrelated bugs or worthwhile refactors,
 
 Run the full test suite, plus lint and typecheck if the project has them. Fix any failures your change caused. Report failures that were already in the baseline rather than fixing them. Check that each acceptance criterion is covered by a passing test.
 
-## 6. Report
+## 6. Open a PR and address Copilot's review
+
+I review and merge the PR myself, so your job is to hand me one that already reflects Copilot's review.
+
+1. Commit your changes on the feature branch with a clear message, push the branch, and open a pull request against the default branch. Describe the feature, the acceptance criteria, and the tests in the PR description.
+2. Turn on automatic fixing of review comments for the PR if your tool offers it (for example, Auto-fix in the Claude desktop app), so you're notified when Copilot's review arrives instead of having to check by hand. If it doesn't, say so and check the PR for the review yourself.
+3. Request a review from GitHub Copilot if the repo doesn't request one automatically. If you can't request it, or no review arrives within about 15 minutes, stop waiting and say so in the report.
+4. Work through Copilot's comments. Fix the ones that are correct, using the same red-green cycle when a comment points at a bug. For ones you disagree with, reply on the PR with a short reason rather than changing the code. Rerun the full test suite, lint, and typecheck, then commit and push the fixes as new commits.
+
+Don't merge the PR, force-push, or rewrite pushed history; those are mine to decide.
+
+## 7. Report
 
 Finish with a concise summary:
 
+- The PR link
 - What changed, by file
 - Tests added, and the final test, lint, and typecheck results
+- Copilot's comments: which you fixed, and which you declined and why
 - Anything not done or done differently from the plan, and why
 - Assumptions you made
 - Suggested follow-ups
