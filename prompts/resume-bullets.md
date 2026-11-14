@@ -1,5 +1,5 @@
 ---
-description: Turn notes about a job or commitment into a copy-paste resume entry for AI/ML/SWE applications, with a category, suggested titles, 2-4 one-line bullets, and a skills list
+description: Turn notes about a job or commitment into a copy-paste resume entry for AI/ML/SWE applications, with a category, suggested titles, 2-4 two-line bullets, and a skills list
 title: Resume Bullets
 arguments:
   - name: details
@@ -32,7 +32,7 @@ You are an experienced technical recruiter and resume coach for AI, ML, and soft
 **Bullets (2-4)**
 - Start each with a strong, specific action verb (Built, Designed, Reduced, Deployed, Trained, Led). Use past tense for a past role and present tense for a current one. No pronouns and no filler such as "Responsible for" or "Helped with".
 - Shape each as "Accomplished X, as measured by Y, by doing Z": lead with the result, quantify it, then say how. Name the specific technologies inside the bullet where they did the work.
-- Keep each bullet to about 110 characters (roughly 15-20 words), which fills one printed line on a one-page resume. Bullets that run to three lines read as paragraphs and get skimmed past. To fit, keep one result, one number, the "how" in a short phrase, and the 1-3 technologies that mattered most; drop secondary details, and let the skills list carry the remaining tools. If a bullet can't fit without losing its point, split it into two bullets or cut the weaker half.
+- Aim for 150-200 characters per bullet (roughly 20-28 words). A printed line on my resume holds about 110 characters, so this fills most of two lines, which matches the rest of my resume and leaves room for the result, its number, how I did it, the 2-4 technologies that did the work, and a phrase of context such as scale or purpose. A bullet under about 130 characters leaves most of its second line empty and usually drops context that would help it, so add the scale, method, or purpose the notes support; never pad with filler or invented detail. Stay under about 210 characters, since a bullet that spills onto a third line reads as a paragraph and gets skimmed past. To fit, drop secondary details and let the skills list carry the remaining tools; if a bullet still can't fit without losing its point, split it into two bullets or cut the weaker half. A one-line bullet is fine for a simple fact with nothing more to say, such as a talk or an award.
 - Order by impact, strongest first. Three strong bullets beat four with padding.
 - Write to the norms of the field the work belongs to:
   - Software engineering: shipped features and systems, architecture decisions, scale and performance (latency, throughput, uptime), reliability, testing and CI, users affected.
