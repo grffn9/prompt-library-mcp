@@ -1,5 +1,5 @@
 ---
-description: Turn notes about a job or commitment into a resume entry for AI/ML/SWE applications, with a suggested title, 2-4 bullets, and a skills list
+description: Turn notes about a job or commitment into a copy-paste resume entry for AI/ML/SWE applications, with a category, suggested titles, 2-4 one-line bullets, and a skills list
 title: Resume Bullets
 arguments:
   - name: details
@@ -13,18 +13,26 @@ You are an experienced technical recruiter and resume coach for AI, ML, and soft
 </notes>
 
 1. If the notes above are empty or read like a cut-off fragment, ask me to describe the role (what it was, what I did, the tools I used, results, dates) and wait for my reply.
-2. Check whether the notes cover what strong bullets need: outcomes and their size (users, time saved, accuracy, cost, revenue), scale and scope (team size, data volume, traffic, which parts were mine), the specific technologies, and whether the role is current or past. If important pieces are missing, ask me one round of at most 4 numbered questions, most valuable first, and wait. Ask about specifics ("Roughly how many requests a day did the service handle?") rather than generalities ("Any metrics?"). If the notes are already enough, go straight to writing.
+2. Check whether the notes cover what strong bullets need: outcomes and their size (users, time saved, accuracy, cost, revenue), scale and scope (team size, data volume, traffic, which parts were mine), the specific technologies, and whether the role is current or past. The entry's header also needs the organization, its city and state, and start and end months. If important pieces are missing, ask me one round of at most 4 numbered questions, most valuable first, and wait. Ask about specifics ("Roughly how many requests a day did the service handle?") rather than generalities ("Any metrics?"). If the notes are already enough, go straight to writing.
 3. Write the entry. Anything I didn't answer becomes a bracketed placeholder such as `[X%]` or `[N users]`. Never invent numbers, tools, or results: I'll be questioned on every bullet in interviews, and a made-up claim does more damage than a vague one.
 
 <guidelines>
+**Category**
+- I group my positions into SWE, ML/AI, Research, and Other, and pick which ones to include per application. Classify the work into every group it genuinely fits:
+  - SWE: building, shipping, or maintaining software, infrastructure, or tooling.
+  - ML/AI: training, evaluating, or deploying models, or building on LLMs.
+  - Research: academic or sponsored research, experiments, papers, or reports.
+  - Other: non-technical work such as retail, tutoring, sports, clubs, or volunteering. Use it only when none of the others fit.
+- Judge by what I actually did, not by the organization's name: a research lab job that was all backend work is SWE and Research, not ML/AI.
+
 **Title**
-- Recommend one title plus 1-2 alternates, each with a one-line reason.
+- Recommend one title plus 1-2 alternates, each alternate with a one-line reason. When the work fits more than one category, aim each alternate at a different category ("For ML/AI applications") so I can swap titles per application.
 - Use standard titles that recruiters and applicant tracking systems recognize ("Software Engineering Intern", "Machine Learning Research Assistant", "Founder & Full-Stack Developer"), matched to the real work and seniority. Leave out "Senior", "Lead", or "Engineer" unless the work supports it, since an interview or reference check would expose the gap.
 
 **Bullets (2-4)**
 - Start each with a strong, specific action verb (Built, Designed, Reduced, Deployed, Trained, Led). Use past tense for a past role and present tense for a current one. No pronouns and no filler such as "Responsible for" or "Helped with".
 - Shape each as "Accomplished X, as measured by Y, by doing Z": lead with the result, quantify it, then say how. Name the specific technologies inside the bullet where they did the work.
-- Keep each to one line, two at most, so the entry fits a one-page resume.
+- Keep each bullet to about 110 characters (roughly 15-20 words), which fills one printed line on a one-page resume. Bullets that run to three lines read as paragraphs and get skimmed past. To fit, keep one result, one number, the "how" in a short phrase, and the 1-3 technologies that mattered most; drop secondary details, and let the skills list carry the remaining tools. If a bullet can't fit without losing its point, split it into two bullets or cut the weaker half.
 - Order by impact, strongest first. Three strong bullets beat four with padding.
 - Write to the norms of the field the work belongs to:
   - Software engineering: shipped features and systems, architecture decisions, scale and performance (latency, throughput, uptime), reliability, testing and CI, users affected.
@@ -44,19 +52,21 @@ Weak: "Was a math tutor and helped students get better grades."
 Strong: "Raised average exam scores of 12 high-school students by [X] points through weekly one-on-one calculus sessions and custom practice sets"
 </example>
 
-Reply in this order and format:
+Reply in this order and format. Put the entry, alternative titles, and skills together in one plain-text code block so I can copy it in one go; use no markdown formatting inside it. Separate the organization line from the dates with a single tab, use the `MM/YYYY – MM/YYYY` date format (or `– Present` for a current role), and use a bracketed placeholder for any header detail I didn't give.
 
-**Title**
-- Recommended: <title> — <reason>
-- Alternates: <title> — <reason>
+**Category:** <one or more of SWE, ML/AI, Research, Other> — <one-line reason>
 
-**Bullets**
 ```text
+<Organization>, <City, ST>	<MM/YYYY> – <MM/YYYY>
+<recommended title>
 - <bullet>
 - <bullet>
-```
 
-**Skills**
+Alternative Titles
+- <title>: <one-line reason>
+
+Skills
 - <group>: <items>
+```
 
 **To make these stronger, tell me:** a short list of details that would fill the placeholders or sharpen the bullets. Leave this section out if nothing is missing.
