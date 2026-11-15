@@ -61,7 +61,7 @@ Before showing me anything, check the draft against this list and fix whatever f
 Pick a short, descriptive kebab-case name, such as `summarize-pr` or `draft-email`.
 
 - **If output is "chat":** give me the complete file, frontmatter included, in one fenced code block marked `markdown`, using four backticks so code blocks inside the prompt don't break it. Then add one line on where to save it: `prompts/<name>.md` in the prompt library.
-- **If output is "repo":** call the prompt library's `list_prompts` tool, which reports the prompts folder path and the names already taken. Pick a name that isn't taken, write the file to `<prompts folder>/<name>.md`, and tell me the path you wrote. Don't commit or push; I'll review it first. If you can't write files or call that tool where you're running, say so and give me the file in chat as above.
+- **If output is "repo":** call the prompt library's `list_prompts` tool, which reports the prompts folder path and the names already taken. Pick a name that isn't taken, write the file to `<prompts folder>/<name>.md`, then commit only that file directly to `main` with a short message such as "Add <name> prompt" and push it. Skip the branch, pull request, and review, because I want new prompts available in every tool right away. Tell me the path you wrote and the commit you pushed. If the repo isn't on `main` or the push fails, stop and tell me rather than working around it. If you can't write files or call that tool where you're running, say so and give me the file in chat as above.
 
 End by telling me how to invoke the new prompt, and suggest one quick test input I can try it on.
 </phase>
