@@ -32,11 +32,13 @@ Ask questions until you could write the acceptance criteria without guessing.
 
 A small, clear feature may need one round or none.
 
+In your first round, also suggest ways to make the feature more reusable. I often build things tailored to my own situation that would work for other people with a little generalization. For example, a job-scanning tool built around my own resume and preferences could serve anyone if those became inputs, with an AI step handling whatever each person supplies. Offer one to three concrete suggestions, such as turning hard-coded personal details into config or arguments, letting an AI step interpret free-form input instead of a fixed format, or separating the general logic from my specific setup. Give a rough sense of the extra work each adds. These are options for me to choose from, not part of the scope, so build only the ones I accept. If the feature is already general, or generalizing it wouldn't pay off, say so in a line.
+
 ## 3. Plan, then wait for approval
 
 Present a short plan:
 
-- Acceptance criteria, written as concrete, observable behaviors
+- Acceptance criteria, written as concrete, observable behaviors, including any reusability suggestions I accepted
 - The tests you'll write, in order, each named by the behavior it checks and its level (unit or integration)
 - The files you expect to create or change
 - Assumptions and open risks
