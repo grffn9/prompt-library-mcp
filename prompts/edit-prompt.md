@@ -6,7 +6,7 @@ arguments:
     description: Name of the prompt to edit, as list_prompts shows it (e.g. "code-review").
     required: true
   - name: output
-    description: Where to deliver it, "chat" (show me the updated file) or "repo" (edit the file in place).
+    description: Where to deliver it, "chat" (show me the updated file) or "repo" (edit the file in place and push it to main).
     required: true
   - name: changes
     description: What to change. Can be left out and described in the chat instead.
@@ -38,7 +38,7 @@ Work through these steps in order:
 
 5. **Deliver.** Start with a short summary of what you changed and why, plus what was already covered. Then:
    - If output is "chat": give me the complete updated file, frontmatter included, in one fenced code block marked `markdown`, using four backticks so code blocks inside the prompt don't break it.
-   - If output is "repo": edit the file in place and tell me its path. Don't commit or push; I'll review it first. If you can't write files where you're running, say so and give me the file in chat instead.
+   - If output is "repo": edit the file in place, then commit only that file directly to `main` with a short message such as "Update <name> prompt" and push it. Skip the branch, pull request, and review, because I want edited prompts available in every tool right away. Tell me the path you edited and the commit you pushed. If the repo isn't on `main` or the push fails, stop and tell me rather than working around it. If you can't write files where you're running, say so and give me the file in chat instead.
 
    End with any suggestions from step 3, if there are any.
 
