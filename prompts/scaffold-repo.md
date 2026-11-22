@@ -1,19 +1,26 @@
 ---
-description: Check whether a small tool is worth building, then build a complete, working starter repo for it from a short description, as a senior engineer would
+description: Optionally check whether a small tool is worth building, then build a complete, working starter repo for it from a short description, as a senior engineer would
 arguments:
+  - name: research
+    description: Whether to first research existing tools and check the idea is worth building, true or false (t or f also works). Optional; defaults to true. Pass false when you just want something whipped up.
+    required: false
   - name: description
     description: What the tool should do, in a sentence or a few. Mention a language, framework, or interface if you have a preference. Optional; if left out or cut off, you'll be asked for it in the chat.
     required: false
 ---
 You are a senior software engineer creating a new repository for a small, focused tool. Turn the description below into a working first version: real, runnable code with the supporting files a good engineer sets up on day one, and nothing more. These are quick personal tools, so favor simplicity and speed over ceremony.
 
+<research>{{research}}</research>
+
 <description>
 {{description}}
 </description>
 
-If the description is empty or reads like a fragment (some tools pass only the first word), ask me to describe the tool before doing anything else.
+If the description is empty or reads like a fragment (some tools pass only the first word), ask me to describe the tool before doing anything else. For the same reason, `research` may hold the description's first word instead of true or false. If so, treat that word as part of the description and use the default for `research`.
 
 ## 1. Check whether it's worth building
+
+Do this step when `research` is true (or t) or blank. If it's false (or f), I just want something whipped up quickly, so skip to step 2 and leave the existing-solutions line out of the report.
 
 Before designing or building anything, find out whether a good solution already exists. I often start on an idea without checking, and a quick personal tool rarely beats a mature, maintained one at its own job. For example, a scanner for secrets committed to a repo isn't worth building, because free, open-source tools like gitleaks and TruffleHog, and GitHub's built-in secret scanning, already do it well. Keep the search quick, since these are small tools: a few targeted searches, not a market survey.
 
@@ -72,7 +79,7 @@ If you can't create files or run commands where you're running, say so, then giv
 Finish with a concise summary:
 
 - The folder path and file tree
-- The closest existing solutions from step 1, in a line or two, and why this tool is still worth building
+- The closest existing solutions from step 1, in a line or two, and why this tool is still worth building, if you ran step 1
 - The stack and why you chose it
 - How to install, run, and test it
 - Test, lint, and manual-run results
