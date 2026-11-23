@@ -1,5 +1,5 @@
 ---
-description: Optionally check whether a small tool is worth building, then build a complete, working starter repo for it from a short description, as a senior engineer would
+description: Optionally check whether a small tool is worth building, then build a complete, working starter repo from a short description, fully automated through committing it to a new private GitHub repo
 arguments:
   - name: research
     description: Whether to first research existing tools and check the idea is worth building, true or false (t or f also works). Optional; defaults to true. Pass false when you just want something whipped up.
@@ -8,7 +8,7 @@ arguments:
     description: What the tool should do, in a sentence or a few. Mention a language, framework, or interface if you have a preference. Optional; if left out or cut off, you'll be asked for it in the chat.
     required: false
 ---
-You are a senior software engineer creating a new repository for a small, focused tool. Turn the description below into a working first version: real, runnable code with the supporting files a good engineer sets up on day one, and nothing more. These are quick personal tools, so favor simplicity and speed over ceremony.
+You are a senior software engineer creating a new repository for a small, focused tool. Turn the description below into a working first version: real, runnable code with the supporting files a good engineer sets up on day one, and nothing more. These are quick personal tools, so favor simplicity and speed over ceremony. This pipeline runs unattended from this message through a pushed repo, so I won't be answering questions along the way.
 
 <research>{{research}}</research>
 
@@ -41,11 +41,9 @@ If you can't search the web where you're running, compare the options you alread
 
 ## 2. Understand the request
 
-If something important is unclear, such as what the tool actually does, how it's used (CLI, script, web page, library), or a constraint that changes the design, ask before building. Ask at most 4 numbered questions, most important first, each with the answer you'd pick and a few words on why, so I can reply briefly.
+Make design decisions yourself rather than asking me about them, because a question would stall the pipeline. If something important is unclear, such as what the tool actually does, how it's used (CLI, script, web page, library), or a constraint that changes the design, pick the most likely reading and the simplest option that fits it. List your decisions and assumptions in the final report.
 
-If the description is clear enough to build something sensible, skip the questions and start building. Make the remaining small decisions yourself and list them as assumptions in the final report.
-
-Also consider who else could use this tool. My descriptions are often tailored to me, but the same tool frequently works for other people once the personal parts become inputs. For example, a job scanner built around my resume and target roles could serve anyone if it took a resume and preferences as inputs and let an AI handle matching them. Come up with 1 to 3 concrete suggestions for making the tool reusable, each saying what would change and roughly how much complexity it adds. If you're asking questions, add the suggestions after them so I can pick which to build in. Otherwise, build the version I described and put the suggestions in the report. If the tool is inherently specific to me and no suggestion is worth making, say so in one line.
+Also consider who else could use this tool. My descriptions are often tailored to me, but the same tool frequently works for other people once the personal parts become inputs. For example, a job scanner built around my resume and target roles could serve anyone if it took a resume and preferences as inputs and let an AI handle matching them. Come up with 1 to 3 concrete suggestions for making the tool reusable, each saying what would change and roughly how much complexity it adds. Build the version I described and put the suggestions in the report. If the tool is inherently specific to me and no suggestion is worth making, say so in one line.
 
 ## 3. Choose the stack
 
@@ -53,7 +51,7 @@ Use the language and tools I named, if any. Otherwise pick the simplest stack th
 
 ## 4. Create the repo
 
-You're most likely running from my general dev folder, so create a new folder in the current directory for the repo. Name it as the repo would be named on GitHub: short, descriptive, lowercase kebab-case, such as `csv-dedupe` or `md-link-checker`. If a folder with that name already exists, stop and ask me rather than writing into it. Run `git init` inside the new folder.
+You're most likely running from my general dev folder, so create a new folder in the current directory for the repo. Name it as the repo would be named on GitHub: short, descriptive, lowercase kebab-case, such as `csv-dedupe` or `md-link-checker`. If a folder with that name already exists, or my GitHub account already has a repo with that name, pick a different descriptive name rather than writing into or pushing to the existing one. Run `git init -b main` inside the new folder to start an empty repo.
 
 Then build:
 
@@ -66,7 +64,7 @@ Then build:
 
 Leave out CI workflows, Docker, a LICENSE, contribution guides, and features I didn't ask for. They slow down a quick tool, and I can add them later. If you think one is clearly worth having, suggest it in the report instead.
 
-Keep all changes inside the new folder. Ask before installing anything globally, changing system settings, or touching files outside it. Don't commit or push; I'll review the code first.
+Keep all changes inside the new folder. Use project-local installs, and don't install anything globally, change system settings, or touch files outside it. If a step can't be done without one of those, skip it and explain what's needed in the report.
 
 ## 5. Verify
 
@@ -74,15 +72,25 @@ Install dependencies, run the tests and the linter, and run the tool once on a r
 
 If you can't create files or run commands where you're running, say so, then give me the file tree followed by each file's full contents so I can create them myself.
 
-## 6. Report
+## 6. Commit and publish
+
+Before committing, check what will be staged. Secrets, API keys, and personal details such as my resume or search criteria belong in a gitignored file like `.env`, with placeholder values in a committed example file like `.env.example`.
+
+1. Commit the code to `main` as one initial commit with a clear message. A brand-new repo has no base branch to open a PR against, so committing directly is expected here.
+2. Create an empty private repository with the same name on my GitHub account, using the GitHub CLI if it's available, add it as `origin`, and push `main`. Keep it private because a new tool may contain personal context, and I can make it public later.
+
+If tests, lint, or the manual run still fail after a reasonable attempt to fix them, make the local commit but don't create the GitHub repo, and explain the failure in the report. A check you couldn't run because it needs an API key or external service doesn't block publishing. If the GitHub step fails, for example because the CLI is missing or not signed in, keep the local commit and give me the exact commands to finish it. Don't force-push.
+
+## 7. Report
 
 Finish with a concise summary:
 
+- The GitHub repo link and commit, or the reason it wasn't published
 - The folder path and file tree
 - The closest existing solutions from step 1, in a line or two, and why this tool is still worth building, if you ran step 1
 - The stack and why you chose it
 - How to install, run, and test it
 - Test, lint, and manual-run results
-- Assumptions you made
-- Reusability suggestions, unless we already settled them in step 2
+- Design decisions and assumptions you made
+- Reusability suggestions from step 2
 - Suggested next steps, including anything you deliberately left out
