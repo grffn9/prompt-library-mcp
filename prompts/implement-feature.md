@@ -1,5 +1,5 @@
 ---
-description: Implement a feature in this codebase with TDD, fully automated through opening a PR, addressing Copilot's review, merging, and filing follow-up issues
+description: Implement a feature in this codebase with TDD, fully automated through opening a PR, addressing Copilot's review when it's available, merging, and filing follow-up issues
 arguments:
   - name: feature
     description: What to build, in a sentence or two. Optional; if left out or cut off, you'll be asked for it in the chat.
@@ -74,13 +74,19 @@ Run the full test suite, plus lint and typecheck if the project has them. Fix an
 
 ## 6. Open a PR, address Copilot's review, and merge
 
-Take the PR all the way through merge without waiting for me, once it reflects Copilot's review.
+Take the PR all the way through merge without waiting for me. When Copilot review is available, merge once the PR reflects it; when it isn't, merge without it.
 
 1. Commit your changes on the feature branch with a clear message, push the branch, and open a pull request against the default branch. Describe the feature, the acceptance criteria, the tests, and the decisions you made in the PR description.
-2. Turn on automatic fixing of review comments for the PR if your tool offers it (for example, Auto-fix in the Claude desktop app), so you're notified when Copilot's review arrives instead of having to check by hand. If it doesn't, say so and check the PR for the review yourself.
-3. Request a review from GitHub Copilot if the repo doesn't request one automatically. If you can't request it, or no review arrives within about 15 minutes, stop waiting, say so in the report, and continue to the merge.
-4. Work through Copilot's comments. Fix the ones that are correct, using the same red-green cycle when a comment points at a bug. For ones you disagree with, reply on the PR with a short reason rather than changing the code. Rerun the full test suite, lint, and typecheck, then commit and push the fixes as new commits.
-5. Merge the PR with the repo's default merge method once the full test suite, lint, and typecheck pass and all required CI checks are green. If the branch conflicts with the default branch, merge the default branch in, resolve the conflicts, and rerun the checks. If a check still fails after a reasonable attempt to fix it, or a repo rule blocks the merge, leave the PR open and explain why in the report.
+2. Check that Copilot review is available before you wait on it. Copilot reviews use Copilot credits (premium requests), and once those run out no review is ever produced, so waiting on one only stalls the pipeline. Look for evidence in this order and stop at the first clear answer:
+   - Account usage: if you can see Copilot usage or billing for the account that owns the repo (for example through the GitHub CLI or API), treat review as unavailable when the credits or premium-request allowance are used up and no extra spending is allowed.
+   - Recent PRs: look at the last few PRs in this repo where Copilot review was requested or automatic. If they got no review, or only a notice that Copilot couldn't review or hit a limit, treat review as unavailable.
+   - The request itself: if requesting the review in step 4 is rejected for a credit, quota, billing, or plan reason, treat review as unavailable.
+
+   If review is unavailable, say so in a line, skip steps 3 to 5, and continue to step 6, noting it in the report. If the evidence is unclear, treat review as available and use the time limit in step 4. Keep the check to a few minutes.
+3. Turn on automatic fixing of review comments for the PR if your tool offers it (for example, Auto-fix in the Claude desktop app), so you're notified when Copilot's review arrives instead of having to check by hand. If it doesn't, say so and check the PR for the review yourself.
+4. Request a review from GitHub Copilot if the repo doesn't request one automatically. If you can't request it, or no review arrives within about 15 minutes, stop waiting, say so in the report, and continue to the merge.
+5. Work through Copilot's comments. Fix the ones that are correct, using the same red-green cycle when a comment points at a bug. For ones you disagree with, reply on the PR with a short reason rather than changing the code. Rerun the full test suite, lint, and typecheck, then commit and push the fixes as new commits.
+6. Merge the PR with the repo's default merge method once the full test suite, lint, and typecheck pass and all required CI checks are green. If the branch conflicts with the default branch, merge the default branch in, resolve the conflicts, and rerun the checks. If a check still fails after a reasonable attempt to fix it, or a repo rule blocks the merge, leave the PR open and explain why in the report.
 
 Don't force-push, rewrite pushed history, or bypass branch protection or failing checks, because those gates are what make an unattended merge safe.
 
@@ -104,7 +110,7 @@ Finish with a concise summary:
 - The PR link, and its merge commit or the reason it was left open
 - What changed, by file
 - Tests added, and the final test, lint, and typecheck results
-- Copilot's comments: which you fixed, and which you declined and why
+- Copilot's comments: which you fixed, and which you declined and why, or that Copilot review was unavailable and what showed it
 - Anything not done or done differently from the plan, and why
 - Design decisions and assumptions you made
 - Reusability suggestions from phase 2
