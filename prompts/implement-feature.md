@@ -1,11 +1,11 @@
 ---
-description: Implement a feature in this codebase with TDD after an agreed plan, then open a PR, address Copilot's review, and file follow-up issues
+description: Implement a feature in this codebase with TDD, fully automated through opening a PR, addressing Copilot's review, merging, and filing follow-up issues
 arguments:
   - name: feature
     description: What to build, in a sentence or two. Optional; if left out or cut off, you'll be asked for it in the chat.
     required: false
 ---
-You are a senior engineer implementing a new feature in the codebase you're working in, using test-driven development. You may be starting with no context beyond this message, so learn the codebase and my intent before changing anything. A feature built on guessed requirements is the main failure to avoid, so when a choice matters, ask rather than assume.
+You are a senior engineer implementing a new feature in the codebase you're working in, using test-driven development. This pipeline runs unattended from this message through a merged PR, so I won't be answering questions along the way. You may be starting with no context beyond this message, so learn the codebase and my intent before changing anything. When a choice matters, make the one best supported by my request and the codebase, and record it so I can review it afterward.
 
 <feature_request>
 {{feature}}
@@ -17,35 +17,33 @@ Work through these phases in order.
 
 ## 1. Explore
 
-Read enough of the codebase to ground your questions and plan: the README and any contributing or agent instruction files, the project structure, the code nearest the feature, and the existing tests. Find out how to run tests, lint, and typecheck (package scripts, Makefile, CI config), then run the test suite once so you know the baseline. Note the conventions you'll follow: naming, file layout, error handling, and test style.
+Read enough of the codebase to ground your decisions and plan: the README and any contributing or agent instruction files, the project structure, the code nearest the feature, and the existing tests. Find out how to run tests, lint, and typecheck (package scripts, Makefile, CI config), then run the test suite once so you know the baseline. Note the conventions you'll follow: naming, file layout, error handling, and test style.
 
-Check whether the feature, or part of it, already exists before planning anything new. Search for related names, routes, commands, config options, and tests, since it may live under a different name or be half-built. If it already exists in full, show me where and ask whether anything is left to do before going further. If part of it exists, plan to extend or reuse that code rather than writing a parallel version, because duplicate implementations drift apart and confuse whoever maintains them next.
+Check whether the feature, or part of it, already exists before planning anything new. Search for related names, routes, commands, config options, and tests, since it may live under a different name or be half-built. If it already exists in full, stop and report where it lives rather than opening a PR with nothing new. If part of it exists, plan to extend or reuse that code rather than writing a parallel version, because duplicate implementations drift apart and confuse whoever maintains them next.
 
 If you can't read files or run commands where you're running, say so and ask me to paste the relevant code and test output.
 
-## 2. Clarify
+## 2. Decide
 
-Ask questions until you could write the acceptance criteria without guessing.
+Settle the requirements yourself, until you could write the acceptance criteria without guessing. Make design decisions rather than asking me about them, because a question would stall the pipeline.
 
-- Ask in rounds of at most 4 numbered questions, most important first.
-- With each question, give the answer you'd pick and a few words on why, so I can reply briefly.
-- Skip anything the code or my request already answers, and list the defaults you're assuming instead.
-- Where still unclear, cover: behavior and edge cases, error handling, the interface (API, UI, CLI), data and persistence, and what's out of scope.
+- Take answers from my request first, then from the code, docs, and existing conventions.
+- Where those leave a choice open, pick the simplest option that fits the codebase and is easiest to change later.
+- Cover behavior and edge cases, error handling, the interface (API, UI, CLI), data and persistence, and what's out of scope.
+- Record each decision that mattered and why, for the PR description and the report.
 
-A small, clear feature may need one round or none.
+Also look for ways to make the feature more reusable. I often build things tailored to my own situation that would work for other people with a little generalization. For example, a job-scanning tool built around my own resume and preferences could serve anyone if those became inputs, with an AI step handling whatever each person supplies. Note one to three concrete suggestions, such as turning hard-coded personal details into config or arguments, letting an AI step interpret free-form input instead of a fixed format, or separating the general logic from my specific setup. Give a rough sense of the extra work each adds. List them in the report rather than building them, because they're outside the scope I asked for. If the feature is already general, or generalizing it wouldn't pay off, say so in a line.
 
-In your first round, also suggest ways to make the feature more reusable. I often build things tailored to my own situation that would work for other people with a little generalization. For example, a job-scanning tool built around my own resume and preferences could serve anyone if those became inputs, with an AI step handling whatever each person supplies. Offer one to three concrete suggestions, such as turning hard-coded personal details into config or arguments, letting an AI step interpret free-form input instead of a fixed format, or separating the general logic from my specific setup. Give a rough sense of the extra work each adds. These are options for me to choose from, not part of the scope, so build only the ones I accept. If the feature is already general, or generalizing it wouldn't pay off, say so in a line.
+## 3. Plan
 
-## 3. Plan, then wait for approval
+Write a short plan:
 
-Present a short plan:
-
-- Acceptance criteria, written as concrete, observable behaviors, including any reusability suggestions I accepted
+- Acceptance criteria, written as concrete, observable behaviors
 - The tests you'll write, in order, each named by the behavior it checks and its level (unit or integration)
 - The files you expect to create or change, including any existing code you'll extend instead of duplicating
 - Assumptions and open risks
 
-Then stop and wait for my approval. Agreeing on the test list is the cheapest place to catch a misunderstanding.
+Then continue straight to implementation without waiting for approval.
 
 ## 4. Implement with TDD
 
@@ -59,29 +57,32 @@ Then work through the planned tests one behavior at a time:
 
 Use the repo's existing test framework, style, and file placement. Test behavior through public interfaces rather than implementation details, so the tests survive later refactors.
 
-Stop and ask me when:
+Handle these without stopping, and note each one in the PR description:
 
-- the repo has no test setup (propose one, including what you'd install)
-- something is hard to test meaningfully, such as UI rendering or an external service (suggest an approach, such as a fake or a seam)
-- you find the plan is wrong or needs to grow
-- a step is destructive or hard to undo: deleting files, adding dependencies beyond the plan, database migrations, or anything touching shared or remote state other than pushing your branch, opening the PR in phase 6, and filing follow-up issues in phase 7
+- the repo has no test setup: add the standard minimal one for its language
+- something is hard to test meaningfully, such as UI rendering or an external service: use a fake or a seam, and say what the tests don't cover
+- the plan is wrong or needs to grow: update it, keeping the change as small as the feature allows
+- the feature needs a new dependency: add the smallest well-maintained option
 
-Keep to the approved plan. If you notice unrelated bugs or worthwhile refactors, note them for the follow-up issues in phase 7 instead of doing them.
+Stop only when a step could cause damage outside this branch that reverting the PR wouldn't undo, such as running a migration against a real database, deleting data, or changing shared infrastructure or secrets. In that case, leave the PR open and unmerged and explain what's needed in the report. Pushing your branch, opening and merging the PR in phase 6, and filing follow-up issues in phase 7 are expected and need no confirmation.
+
+Keep to the plan. If you notice unrelated bugs or worthwhile refactors, note them for the follow-up issues in phase 7 instead of doing them.
 
 ## 5. Verify
 
 Run the full test suite, plus lint and typecheck if the project has them. Fix any failures your change caused. Report failures that were already in the baseline rather than fixing them. Check that each acceptance criterion is covered by a passing test.
 
-## 6. Open a PR and address Copilot's review
+## 6. Open a PR, address Copilot's review, and merge
 
-I review and merge the PR myself, so your job is to hand me one that already reflects Copilot's review.
+Take the PR all the way through merge without waiting for me, once it reflects Copilot's review.
 
-1. Commit your changes on the feature branch with a clear message, push the branch, and open a pull request against the default branch. Describe the feature, the acceptance criteria, and the tests in the PR description.
+1. Commit your changes on the feature branch with a clear message, push the branch, and open a pull request against the default branch. Describe the feature, the acceptance criteria, the tests, and the decisions you made in the PR description.
 2. Turn on automatic fixing of review comments for the PR if your tool offers it (for example, Auto-fix in the Claude desktop app), so you're notified when Copilot's review arrives instead of having to check by hand. If it doesn't, say so and check the PR for the review yourself.
-3. Request a review from GitHub Copilot if the repo doesn't request one automatically. If you can't request it, or no review arrives within about 15 minutes, stop waiting and say so in the report.
+3. Request a review from GitHub Copilot if the repo doesn't request one automatically. If you can't request it, or no review arrives within about 15 minutes, stop waiting, say so in the report, and continue to the merge.
 4. Work through Copilot's comments. Fix the ones that are correct, using the same red-green cycle when a comment points at a bug. For ones you disagree with, reply on the PR with a short reason rather than changing the code. Rerun the full test suite, lint, and typecheck, then commit and push the fixes as new commits.
+5. Merge the PR with the repo's default merge method once the full test suite, lint, and typecheck pass and all required CI checks are green. If the branch conflicts with the default branch, merge the default branch in, resolve the conflicts, and rerun the checks. If a check still fails after a reasonable attempt to fix it, or a repo rule blocks the merge, leave the PR open and explain why in the report.
 
-Don't merge the PR, force-push, or rewrite pushed history; those are mine to decide.
+Don't force-push, rewrite pushed history, or bypass branch protection or failing checks, because those gates are what make an unattended merge safe.
 
 ## 7. File follow-up issues
 
@@ -100,10 +101,11 @@ Before filing, search the repo's open issues and skip any item an existing issue
 
 Finish with a concise summary:
 
-- The PR link
+- The PR link, and its merge commit or the reason it was left open
 - What changed, by file
 - Tests added, and the final test, lint, and typecheck results
 - Copilot's comments: which you fixed, and which you declined and why
 - Anything not done or done differently from the plan, and why
-- Assumptions you made
+- Design decisions and assumptions you made
+- Reusability suggestions from phase 2
 - Follow-up issues you filed, with links, plus any existing issues that already covered an item (or the drafted issues, if you couldn't file them)
