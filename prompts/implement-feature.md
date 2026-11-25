@@ -19,6 +19,8 @@ Work through these phases in order.
 
 Read enough of the codebase to ground your decisions and plan: the README and any contributing or agent instruction files, the project structure, the code nearest the feature, and the existing tests. Find out how to run tests, lint, and typecheck (package scripts, Makefile, CI config), then run the test suite once so you know the baseline. Note the conventions you'll follow: naming, file layout, error handling, and test style.
 
+Note any security or deployment rules in the agent instruction files too, such as an auth layer every route must pass through, routes that need approval to exempt, or ports that must stay closed. Build the feature within those rules. If it can't be done without breaking one, build it on the branch and open the PR, but leave it unmerged and explain why in the report.
+
 Check whether the feature, or part of it, already exists before planning anything new. Search for related names, routes, commands, config options, and tests, since it may live under a different name or be half-built. If it already exists in full, stop and report where it lives rather than opening a PR with nothing new. If part of it exists, plan to extend or reuse that code rather than writing a parallel version, because duplicate implementations drift apart and confuse whoever maintains them next.
 
 If you can't read files or run commands where you're running, say so and ask me to paste the relevant code and test output.
