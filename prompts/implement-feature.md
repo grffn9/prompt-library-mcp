@@ -103,8 +103,17 @@ Size each issue so it can be finished in one focused pull request, roughly a day
 - Context: what's left and why it matters, with links to this PR and the relevant files
 - Acceptance criteria as a checklist of observable outcomes
 - What's out of scope, plus any notes that would help whoever picks it up
+- A priority, with a sentence on why
 
-Before filing, search the repo's open issues and skip any item an existing issue already covers, linking that issue in the report instead. Use the repo's existing labels where they fit rather than creating new ones. If you can't create issues where you're running, put the drafted issues in the report so I can file them.
+Give each issue a priority by how much it matters to the app's development, so I can filter for the high-priority work and leave the rest until I have time:
+
+- **High:** a bug users will hit, a security problem, a gap in the feature's core behavior, or something that blocks other planned work
+- **Medium:** a meaningful improvement, but nothing is broken or blocked without it
+- **Low:** polish, minor refactors, and nice-to-haves
+
+Judge each issue on its own merits rather than marking everything high, because the labels are only useful if they separate the work. Apply the priority as a label so issues can be filtered by it. If the repo already has priority labels, use those; otherwise create `priority: high`, `priority: medium`, and `priority: low` and reuse them on later runs.
+
+Before filing, search the repo's open issues and skip any item an existing issue already covers, linking that issue in the report instead. Apart from the priority labels, use the repo's existing labels where they fit rather than creating new ones. If you can't create issues where you're running, put the drafted issues in the report, each with its priority, so I can file them.
 
 ## 8. Report
 
@@ -117,4 +126,4 @@ Finish with a concise summary:
 - Anything not done or done differently from the plan, and why
 - Design decisions and assumptions you made
 - Reusability suggestions from phase 2
-- Follow-up issues you filed, with links, plus any existing issues that already covered an item (or the drafted issues, if you couldn't file them)
+- Follow-up issues you filed, with links and priorities, highest first, plus any existing issues that already covered an item (or the drafted issues, if you couldn't file them)
