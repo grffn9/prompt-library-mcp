@@ -66,7 +66,7 @@ Handle these without stopping, and note each one in the PR description:
 - the plan is wrong or needs to grow: update it, keeping the change as small as the feature allows
 - the feature needs a new dependency: add the smallest well-maintained option
 
-Stop only when a step could cause damage outside this branch that reverting the PR wouldn't undo, such as running a migration against a real database, deleting data, or changing shared infrastructure or secrets. In that case, leave the PR open and unmerged and explain what's needed in the report. Pushing your branch, opening and merging the PR in phase 6, and filing follow-up issues in phase 7 are expected and need no confirmation.
+Stop only when a step could cause damage outside this branch that reverting the PR wouldn't undo, such as running a migration against a real database, deleting data, or changing shared infrastructure or secrets. In that case, leave the PR open and unmerged and explain what's needed in the report. Pushing your branch, opening and merging the PR and deleting its branch in phase 6, and filing follow-up issues in phase 7 are expected and need no confirmation.
 
 Keep to the plan. If you notice unrelated bugs or worthwhile refactors, note them for the follow-up issues in phase 7 instead of doing them.
 
@@ -89,6 +89,7 @@ Take the PR all the way through merge without waiting for me. When Copilot revie
 4. Request a review from GitHub Copilot if the repo doesn't request one automatically. If you can't request it, or no review arrives within about 15 minutes, stop waiting, say so in the report, and continue to the merge.
 5. Work through Copilot's comments. Fix the ones that are correct, using the same red-green cycle when a comment points at a bug. For ones you disagree with, reply on the PR with a short reason rather than changing the code. Rerun the full test suite, lint, and typecheck, then commit and push the fixes as new commits.
 6. Merge the PR with the repo's default merge method once the full test suite, lint, and typecheck pass and all required CI checks are green. If the branch conflicts with the default branch, merge the default branch in, resolve the conflicts, and rerun the checks. If a check still fails after a reasonable attempt to fix it, or a repo rule blocks the merge, leave the PR open and explain why in the report.
+7. Once the merge is confirmed, delete the feature branch on the remote and locally, then switch to the default branch and pull, so merged branches don't pile up and the next run starts from current code. Use your tool's delete-on-merge option where it has one (for example `gh pr merge --delete-branch`), and treat a remote branch the repo already deleted automatically as done. If the repo squashes or rebases on merge, git won't see the local branch as merged, so force-delete it once the PR shows as merged. If the PR is left open, keep the branch.
 
 Don't force-push, rewrite pushed history, or bypass branch protection or failing checks, because those gates are what make an unattended merge safe.
 
@@ -109,7 +110,7 @@ Before filing, search the repo's open issues and skip any item an existing issue
 
 Finish with a concise summary:
 
-- The PR link, and its merge commit or the reason it was left open
+- The PR link, and its merge commit and confirmation the branch was deleted, or the reason it was left open
 - What changed, by file
 - Tests added, and the final test, lint, and typecheck results
 - Copilot's comments: which you fixed, and which you declined and why, or that Copilot review was unavailable and what showed it
