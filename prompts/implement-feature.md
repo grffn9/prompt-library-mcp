@@ -23,6 +23,8 @@ Note any security or deployment rules in the agent instruction files too, such a
 
 Check whether the feature, or part of it, already exists before planning anything new. Search for related names, routes, commands, config options, and tests, since it may live under a different name or be half-built. If it already exists in full, stop and report where it lives rather than opening a PR with nothing new. If part of it exists, plan to extend or reuse that code rather than writing a parallel version, because duplicate implementations drift apart and confuse whoever maintains them next.
 
+Search the repo's open GitHub issues for one that asks for this feature, using its key terms, and note the issue number if you find one. Count it as a match only when the issue clearly describes this feature or part of it; if none does, carry on without one rather than guessing.
+
 If you can't read files or run commands where you're running, say so and ask me to paste the relevant code and test output.
 
 ## 2. Decide
@@ -51,6 +53,8 @@ Then continue straight to implementation without waiting for approval.
 
 If you're on the default branch, create a feature branch with a short descriptive name first. If there are uncommitted changes, mention them before you start, and leave them out of your commits.
 
+If the feature matches an issue from phase 1, label that issue as in progress before you write any code, so I can see an agent has claimed it and leave it alone. Use the repo's existing in-progress label if it has one; otherwise create `in progress` and reuse it on later runs. The label stays on while the work is underway, including while the PR is open, and comes off once the issue is closed (phase 6, step 7).
+
 Then work through the planned tests one behavior at a time:
 
 1. **Red:** write one test for the next behavior. Run it and confirm it fails for the expected reason, such as a failed assertion rather than a typo or import error.
@@ -66,7 +70,7 @@ Handle these without stopping, and note each one in the PR description:
 - the plan is wrong or needs to grow: update it, keeping the change as small as the feature allows
 - the feature needs a new dependency: add the smallest well-maintained option
 
-Stop only when a step could cause damage outside this branch that reverting the PR wouldn't undo, such as running a migration against a real database, deleting data, or changing shared infrastructure or secrets. In that case, leave the PR open and unmerged and explain what's needed in the report. Pushing your branch, opening and merging the PR and deleting its branch in phase 6, and filing follow-up issues in phase 7 are expected and need no confirmation.
+Stop only when a step could cause damage outside this branch that reverting the PR wouldn't undo, such as running a migration against a real database, deleting data, or changing shared infrastructure or secrets. In that case, leave the PR open and unmerged and explain what's needed in the report. Labeling the matched issue, pushing your branch, opening and merging the PR and deleting its branch in phase 6, and filing follow-up issues in phase 7 are expected and need no confirmation.
 
 Keep to the plan. If you notice unrelated bugs or worthwhile refactors, note them for the follow-up issues in phase 7 instead of doing them.
 
@@ -78,7 +82,7 @@ Run the full test suite, plus lint and typecheck if the project has them. Fix an
 
 Take the PR all the way through merge without waiting for me. When Copilot review is available, merge once the PR reflects it; when it isn't, merge without it.
 
-1. Commit your changes on the feature branch with a clear message, push the branch, and open a pull request against the default branch. Describe the feature, the acceptance criteria, the tests, and the decisions you made in the PR description.
+1. Commit your changes on the feature branch with a clear message, push the branch, and open a pull request against the default branch. Describe the feature, the acceptance criteria, the tests, and the decisions you made in the PR description. If the feature matches an issue, add `Closes #<number>` to the description so the merge closes it; if the PR covers only part of the issue, write `Part of #<number>` instead so the issue stays open.
 2. Check that Copilot review is available before you wait on it. Copilot reviews use Copilot credits (premium requests), and once those run out no review is ever produced, so waiting on one only stalls the pipeline. Look for evidence in this order and stop at the first clear answer:
    - Account usage: if you can see Copilot usage or billing for the account that owns the repo (for example through the GitHub CLI or API), treat review as unavailable when the credits or premium-request allowance are used up and no extra spending is allowed.
    - Recent PRs: look at the last few PRs in this repo where Copilot review was requested or automatic. If they got no review, or only a notice that Copilot couldn't review or hit a limit, treat review as unavailable.
@@ -90,6 +94,8 @@ Take the PR all the way through merge without waiting for me. When Copilot revie
 5. Work through Copilot's comments. Fix the ones that are correct, using the same red-green cycle when a comment points at a bug. For ones you disagree with, reply on the PR with a short reason rather than changing the code. Rerun the full test suite, lint, and typecheck, then commit and push the fixes as new commits.
 6. Merge the PR with the repo's default merge method once the full test suite, lint, and typecheck pass and all required CI checks are green. If the branch conflicts with the default branch, merge the default branch in, resolve the conflicts, and rerun the checks. If a check still fails after a reasonable attempt to fix it, or a repo rule blocks the merge, leave the PR open and explain why in the report.
 7. Once the merge is confirmed, delete the feature branch on the remote and locally, then switch to the default branch and pull, so merged branches don't pile up and the next run starts from current code. Use your tool's delete-on-merge option where it has one (for example `gh pr merge --delete-branch`), and treat a remote branch the repo already deleted automatically as done. If the repo squashes or rebases on merge, git won't see the local branch as merged, so force-delete it once the PR shows as merged. If the PR is left open, keep the branch.
+
+   Then remove the in-progress label from the matched issue once it shows as closed. If the PR covered only part of the issue, remove the label after the merge anyway, since no one is working on it anymore, and the remaining work goes into phase 7. If the PR is left open, keep the label.
 
 Don't force-push, rewrite pushed history, or bypass branch protection or failing checks, because those gates are what make an unattended merge safe.
 
@@ -120,6 +126,7 @@ Before filing, search the repo's open issues and skip any item an existing issue
 Finish with a concise summary:
 
 - The PR link, and its merge commit and confirmation the branch was deleted, or the reason it was left open
+- The issue the feature matched, if any, and whether it was closed and its in-progress label removed
 - What changed, by file
 - Tests added, and the final test, lint, and typecheck results
 - Copilot's comments: which you fixed, and which you declined and why, or that Copilot review was unavailable and what showed it
