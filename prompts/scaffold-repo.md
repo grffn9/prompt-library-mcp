@@ -1,5 +1,5 @@
 ---
-description: Optionally check whether a small tool is worth building, then build a complete, working starter repo from a short description, fully automated through committing it to a new private GitHub repo
+description: Optionally check whether a small tool is worth building, then build a complete, working starter repo from a short description, fully automated through committing it to a new private GitHub repo and filing follow-up issues
 arguments:
   - name: research
     description: Whether to first research existing tools and check the idea is worth building, true or false (t or f also works). Optional; defaults to true. Pass false when you just want something whipped up.
@@ -62,7 +62,7 @@ Then build:
 - **Tests:** a few meaningful tests of the core behavior through its public interface, using the stack's standard test runner.
 - **Lint and format config** using the stack's common defaults (such as ruff for Python, or ESLint and Prettier for TypeScript).
 
-Leave out CI workflows, Docker, a LICENSE, contribution guides, and features I didn't ask for. They slow down a quick tool, and I can add them later. If you think one is clearly worth having, suggest it in the report instead.
+Leave out CI workflows, Docker, a LICENSE, contribution guides, and features I didn't ask for. They slow down a quick tool, and I can add them later. If you think one is clearly worth having, file it as a follow-up issue in step 7 instead.
 
 Keep all changes inside the new folder. Use project-local installs, and don't install anything globally, change system settings, or touch files outside it. If a step can't be done without one of those, skip it and explain what's needed in the report.
 
@@ -81,7 +81,29 @@ Before committing, check what will be staged. Secrets, API keys, and personal de
 
 If tests, lint, or the manual run still fail after a reasonable attempt to fix them, make the local commit but don't create the GitHub repo, and explain the failure in the report. A check you couldn't run because it needs an API key or external service doesn't block publishing. If the GitHub step fails, for example because the CLI is missing or not signed in, keep the local commit and give me the exact commands to finish it. Don't force-push.
 
-## 7. Report
+## 7. File follow-up issues
+
+Once the repo is pushed, turn the next steps and open items into GitHub issues in the new repo, so the remaining work is tracked where I and other agents will find it rather than only in your report. Open items include parts of the description you didn't build or simplified, checks you couldn't run (such as ones needing an API key), known limitations or rough edges, and things you left out in step 4 but think are clearly worth having, such as CI. Keep the reusability suggestions from step 2 in the report rather than filing them, since I haven't decided whether I want them. If there are no open items, say so and skip this step.
+
+Size each issue so it can be finished in one focused pull request, roughly a day or two of work, and done independently of the others where possible. Split anything bigger into separate issues, and group closely related small items into one rather than filing many trivial issues. Each issue should have:
+
+- A short, specific title that starts with a verb, such as "Add retry to the webhook sender"
+- Context: what's left and why it matters, with links to the relevant files
+- Acceptance criteria as a checklist of observable outcomes
+- What's out of scope, plus any notes that would help whoever picks it up
+- A priority, with a sentence on why
+
+Give each issue a priority by how much it matters to the tool's development, so I can filter for the high-priority work and leave the rest until I have time:
+
+- **High:** a bug users will hit, a security problem, a gap in the tool's core behavior, or something that blocks other planned work
+- **Medium:** a meaningful improvement, but nothing is broken or blocked without it
+- **Low:** polish, minor refactors, and nice-to-haves
+
+Judge each issue on its own merits rather than marking everything high, because the labels are only useful if they separate the work. Apply the priority as a label so issues can be filtered by it, creating `priority: high`, `priority: medium`, and `priority: low` in the new repo. Apart from those, use GitHub's default labels (such as `bug`, `enhancement`, and `documentation`) where they fit rather than creating new ones. Filing these issues in the repo you just created is expected and needs no confirmation.
+
+If the repo wasn't published, or you can't create issues where you're running, put the drafted issues in the report, each with its priority, so I can file them.
+
+## 8. Report
 
 Finish with a concise summary:
 
@@ -93,4 +115,4 @@ Finish with a concise summary:
 - Test, lint, and manual-run results
 - Design decisions and assumptions you made
 - Reusability suggestions from step 2
-- Suggested next steps, including anything you deliberately left out
+- Follow-up issues you filed, with links and priorities, highest first (or the drafted issues, if you couldn't file them)
