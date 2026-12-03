@@ -78,10 +78,13 @@ Then review it before showing me. Check that the examples agree with each other 
 - a title in the imperative, under 80 characters;
 - a `## Goal` section with one sentence on the end state, then "Done when:" with 2 to 7 points a reviewer can confirm from the diff and the check results, then "Out of scope:".
 
-Show me the epic and the goal list, and wait for my go-ahead, because filing issues is visible to anyone with access to the repo. Once I approve, file them with the GitHub CLI:
-1. The epic, as an issue titled with the charter's name, with the charter as its body and a checklist of its goals at the end.
-2. Each goal, as its own issue whose body is its `## Goal` section.
-3. Link each goal to the epic as a sub-issue. Get each goal issue's numeric id with `gh api repos/<owner>/<repo>/issues/<number> --jq .id`, then link it with `gh api repos/<owner>/<repo>/issues/<epic>/sub_issues -F sub_issue_id=<id>`. If linking fails, leave the epic's checklist as the link instead, and say so.
+Each goal is built and judged on its own, against its `## Goal` section only, without the epic in view. So carry the charter into it. Any constraint the goal's work could break becomes a "Done when" point a reviewer can check, such as "adds no dependencies" or "stores nothing outside the device". Any non-goal it could drift into goes under "Out of scope".
+
+Show me the epic and the goal list, and wait for my go-ahead, because filing issues is visible to anyone with access to the repo. Once I approve, file them with the GitHub CLI, in this order:
+1. The epic, as an issue titled with the charter's name, with the charter as its body.
+2. Each goal, in build order, as its own issue. Its body is "Part of #<epic>." and then its `## Goal` section.
+3. Edit the epic to add a checklist at the end with one line per goal, `- [ ] #<number> <title>`. Now the goals are linked from the epic even if the next step fails.
+4. Link each goal to the epic as a sub-issue. Get each goal issue's numeric id with `gh api repos/<owner>/<repo>/issues/<number> --jq .id`, then link it with `gh api repos/<owner>/<repo>/issues/<epic>/sub_issues -F sub_issue_id=<id>`. If linking fails, say so; the checklist still links them.
 
 Add no labels unless I ask. Then tell me the URLs, and say that labelling a goal `autopilot: ready` lets Model Switchboard's autopilot build it, once the repo is listed under `autopilot.repos` in its config.
 
