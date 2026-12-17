@@ -1,14 +1,13 @@
 #!/usr/bin/env node
-// Minimal MCP server: every .md file in the prompts folder becomes an MCP prompt.
-// Files are re-read on every request, so adding/editing a prompt needs no restart.
+// Minimal MCP server: every .md file in the prompts folder (and in the optional private prompts
+// folder) becomes an MCP prompt. Files are re-read on every request, so adding/editing a prompt
+// needs no restart.
 // Each prompt is also reachable through the `get_prompt` tool, for clients that
 // support MCP tools but don't surface MCP prompts.
 
-import { readdir, readFile } from "node:fs/promises";
 import { watch, existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { parse as parseYaml } from "yaml";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import {
@@ -19,92 +18,30 @@ import {
   McpError,
   ErrorCode,
 } from "@modelcontextprotocol/sdk/types.js";
+import { loadPrompts as loadFrom, render as renderPrompt, resolvePromptDirs, MissingArgumentsError } from "./lib/prompts.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const PROMPTS_DIR = path.resolve(process.env.PROMPTS_DIR ?? path.join(here, "prompts"));
+const DIRS = resolvePromptDirs(process.env, here);
 
 const log = (...args) => console.error("[prompt-library]", ...args); // stdout is the MCP channel
-
-// ---------- Loading prompts ----------
-
-const FRONTMATTER = /^﻿?---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
-const PLACEHOLDER = /\{\{\s*([A-Za-z_][\w-]*)\s*\}\}/g;
-
-function parsePromptFile(file, raw) {
-  let meta = {};
-  let body = raw.replace(/^﻿/, "");
-  const match = raw.match(FRONTMATTER);
-  if (match) {
-    meta = parseYaml(match[1]) ?? {};
-    body = raw.slice(match[0].length);
+const logged = new Set();
+const logOnce = (msg) => {
+  // Prompts are re-read on every request, so report each problem once, not on every call.
+  if (!logged.has(msg)) {
+    logged.add(msg);
+    log(msg);
   }
+};
 
-  const name = String(meta.name ?? path.basename(file, ".md"))
-    .trim()
-    .replace(/\s+/g, "-");
+const loadPrompts = () => loadFrom(DIRS, logOnce);
 
-  // Declared arguments first, then any {{placeholder}} not declared (as optional).
-  const args = Array.isArray(meta.arguments)
-    ? meta.arguments.map((a) => ({
-        name: String(a.name),
-        description: a.description ? String(a.description) : undefined,
-        required: Boolean(a.required),
-      }))
-    : [];
-  const declared = new Set(args.map((a) => a.name));
-  for (const [, argName] of body.matchAll(PLACEHOLDER)) {
-    if (!declared.has(argName)) {
-      declared.add(argName);
-      args.push({ name: argName, required: false });
-    }
+function render(prompt, values) {
+  try {
+    return renderPrompt(prompt, values);
+  } catch (err) {
+    if (err instanceof MissingArgumentsError) throw new McpError(ErrorCode.InvalidParams, err.message);
+    throw err;
   }
-
-  return {
-    name,
-    title: meta.title ? String(meta.title) : undefined,
-    description: meta.description ? String(meta.description) : undefined,
-    arguments: args,
-    body: body.trim(),
-    file,
-  };
-}
-
-async function loadPrompts() {
-  if (!existsSync(PROMPTS_DIR)) {
-    log(`prompts folder not found: ${PROMPTS_DIR}`);
-    return new Map();
-  }
-  const entries = await readdir(PROMPTS_DIR, { recursive: true, withFileTypes: true });
-  const files = entries
-    .filter((e) => e.isFile() && e.name.toLowerCase().endsWith(".md"))
-    .map((e) => path.join(e.parentPath ?? e.path, e.name))
-    .filter((f) => !path.basename(f).startsWith("_")) // _drafts.md etc. are ignored
-    .sort();
-
-  const prompts = new Map();
-  for (const file of files) {
-    try {
-      const prompt = parsePromptFile(file, await readFile(file, "utf8"));
-      if (prompts.has(prompt.name)) {
-        log(`duplicate prompt name "${prompt.name}" in ${file}; keeping ${prompts.get(prompt.name).file}`);
-        continue;
-      }
-      prompts.set(prompt.name, prompt);
-    } catch (err) {
-      log(`skipping ${file}: ${err.message}`);
-    }
-  }
-  return prompts;
-}
-
-function render(prompt, values = {}) {
-  const missing = prompt.arguments
-    .filter((a) => a.required && !String(values[a.name] ?? "").trim())
-    .map((a) => a.name);
-  if (missing.length) {
-    throw new McpError(ErrorCode.InvalidParams, `Missing required argument(s): ${missing.join(", ")}`);
-  }
-  return prompt.body.replace(PLACEHOLDER, (_, argName) => String(values[argName] ?? ""));
 }
 
 async function getPromptOrThrow(name) {
@@ -116,7 +53,7 @@ async function getPromptOrThrow(name) {
 // ---------- MCP server ----------
 
 const server = new Server(
-  { name: "prompt-library", version: "0.1.0" },
+  { name: "prompt-library", version: "0.2.0" },
   { capabilities: { prompts: { listChanged: true }, tools: {} } },
 );
 
@@ -143,7 +80,8 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
       name: "list_prompts",
       description:
         "List the prompts in the user's prompt library, with their descriptions and arguments, " +
-        "and the folder path where prompt files live (new prompts are added as <name>.md there).",
+        "and the folder path where prompt files live (new prompts are added as <name>.md there). " +
+        "Prompts marked [private] live in the private prompts folder it also reports.",
       inputSchema: { type: "object", properties: {} },
       annotations: { readOnlyHint: true },
     },
@@ -174,13 +112,18 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
   try {
     if (req.params.name === "list_prompts") {
       const prompts = [...(await loadPrompts()).values()];
-      if (!prompts.length) return text(`Prompts folder: ${PROMPTS_DIR}\n\nNo prompts found.`);
+      const header =
+        `Prompts folder: ${DIRS.public}\n` +
+        (DIRS.private && existsSync(DIRS.private)
+          ? `Private prompts folder: ${DIRS.private} (prompts marked [private] live here)\n`
+          : "");
+      if (!prompts.length) return text(`${header}\nNo prompts found.`);
       return text(
-        `Prompts folder: ${PROMPTS_DIR}\n\n` +
+        `${header}\n` +
         prompts
           .map((p) => {
             const args = p.arguments.map((a) => (a.required ? a.name : `${a.name}?`)).join(", ");
-            return `- ${p.name}${args ? ` (${args})` : ""}${p.description ? `: ${p.description}` : ""}`;
+            return `- ${p.name}${p.private ? " [private]" : ""}${args ? ` (${args})` : ""}${p.description ? `: ${p.description}` : ""}`;
           })
           .join("\n"),
       );
@@ -197,19 +140,25 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
 });
 
 // Tell clients when the prompt list changes (clients that support it refresh their menus).
-function watchPrompts() {
-  if (!existsSync(PROMPTS_DIR)) return;
-  let timer;
+// Watches both folders. A private folder created after startup is loaded on the next request, but
+// edits in it don't notify clients until the server restarts.
+let timer;
+function watchPrompts(dir) {
+  if (!dir || !existsSync(dir)) return;
   try {
-    watch(PROMPTS_DIR, { recursive: true }, () => {
+    watch(dir, { recursive: true }, () => {
       clearTimeout(timer);
       timer = setTimeout(() => server.sendPromptListChanged().catch(() => {}), 250);
-    }).on("error", (err) => log(`file watch stopped: ${err.message}`));
+    }).on("error", (err) => log(`file watch stopped for ${dir}: ${err.message}`));
   } catch (err) {
-    log(`file watching unavailable: ${err.message}`);
+    log(`file watching unavailable for ${dir}: ${err.message}`);
   }
 }
 
 await server.connect(new StdioServerTransport());
-watchPrompts();
-log(`serving prompts from ${PROMPTS_DIR}`);
+watchPrompts(DIRS.public);
+watchPrompts(DIRS.private);
+log(
+  `serving prompts from ${DIRS.public}` +
+    (DIRS.private && existsSync(DIRS.private) ? ` and private prompts from ${DIRS.private}` : ""),
+);
