@@ -35,7 +35,7 @@ test("the private folder is ignored when it is the public folder", () => {
 
 async function fixture(t) {
   const base = await mkdtemp(path.join(tmpdir(), "prompt-library-"));
-  t.after(() => rm(base, { recursive: true, force: true }));
+  t.after(() => rm(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
   const pub = path.join(base, "public");
   const priv = path.join(base, "private");
   await mkdir(path.join(pub, "nested"), { recursive: true });
@@ -81,8 +81,14 @@ test("the server serves private prompts over MCP and marks them in list_prompts"
       stderr: "ignore",
     }),
   );
-  t.after(() => client.close());
+  try {
+    await checkServer(client, priv);
+  } finally {
+    await client.close(); // before the temp folder is removed: Windows won't delete a folder in use
+  }
+});
 
+async function checkServer(client, priv) {
   const { prompts } = await client.listPrompts();
   assert.deepEqual(prompts.map((p) => p.name).sort(), ["only-private", "only-public", "shared"]);
 
@@ -94,4 +100,4 @@ test("the server serves private prompts over MCP and marks them in list_prompts"
   assert.ok(listed.includes(`Private prompts folder: ${priv}`), listed);
   assert.match(listed, /- only-private \[private\]: Mine/);
   assert.match(listed, /- only-public$/m);
-});
+}

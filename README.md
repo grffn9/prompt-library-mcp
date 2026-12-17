@@ -17,7 +17,8 @@ Edit a file and every tool gets the new version on its next request.
 - Every `.md` file in `prompts/` becomes an MCP **prompt**, with arguments taken from its
   frontmatter and `{{placeholders}}`.
 - A second, **private prompts folder** (`prompts-private/`, gitignored) holds prompts you don't
-  want in a public repo. Both folders are served together.
+  want in a public repo. Both folders are served together, and if the private folder is a git
+  clone, edits to it are committed and pushed for you.
 - Files are re-read on every request, so new or edited prompts show up without a restart, and the
   server tells clients when a folder changes.
 - Two **tools**, `list_prompts` and `get_prompt`, expose the same prompts for clients that support
@@ -153,6 +154,30 @@ and synced between machines without any config change:
 git clone https://github.com/<you>/prompts-private.git prompts-private
 ```
 
+### Git sync
+
+When the private folder is the top of its own git clone with an upstream branch, the server keeps
+it in sync on its own:
+
+- **Edits are pushed.** A few seconds after files in the folder stop changing (a prompt you edited
+  by hand, or one `create-prompt` or `edit-prompt` wrote), the server commits everything with the
+  message "Update private prompts" and pushes.
+- **Other machines' edits are pulled.** On startup, and then at most once a minute as prompts are
+  requested, the server runs `git pull --rebase`. Sync runs in the background, so a request never
+  waits on the network; a pulled prompt shows up on the next request.
+- **Failures never break the server.** A failed pull is undone, so the folder is never left
+  mid-rebase, and a failed push is retried on the next sync. Both are logged to stderr. Git is run
+  with terminal prompts turned off, so it never hangs waiting for a password.
+
+Only the private folder is synced, never `prompts/` or this repo, and a private folder that is just
+a subfolder of another repo is left alone. Set `PROMPT_GIT_SYNC` to control it:
+
+| `PROMPT_GIT_SYNC` | Behavior |
+| --- | --- |
+| unset (default) | Sync when the private folder is its own clone with an upstream; otherwise do nothing. |
+| `true` | The same, but log why if the folder can't be synced. |
+| `false` | Never run git. |
+
 - If the private folder doesn't exist, it's skipped. It's checked again on every request, so a
   folder created later is picked up without a restart.
 - **A private prompt with the same name as a public one wins.** That lets you keep a personal
@@ -197,13 +222,14 @@ git clone https://github.com/<you>/prompts-private.git prompts-private
 
 ```bash
 npm install
-npm test     # node --test: the MCP smoke test and the private-folder tests
+npm test     # node --test: the MCP smoke test, private-folder and git sync tests
 npm start    # run the server on stdio (logs go to stderr; stdout carries the protocol)
 ```
 
-`server.js` wires the MCP handlers; `lib/prompts.js` finds, parses and renders prompt files. The
-tests start the real server over stdio with the MCP SDK client, and use temporary folders for
-private prompts, so a local `prompts-private/` never affects them. CI runs them on Linux, macOS
+`server.js` wires the MCP handlers; `lib/prompts.js` finds, parses and renders prompt files, and
+`lib/git-sync.js` syncs the private folder. The tests start the real server over stdio with the
+MCP SDK client, and use temporary folders and git repos for private prompts, so a local
+`prompts-private/` never affects them. CI runs them on Linux, macOS
 and Windows with Node 20 and the current LTS.
 
 ## How it was built
