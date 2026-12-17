@@ -1,4 +1,5 @@
-// Starts the server over stdio and exercises every request it handles.
+// Starts the server over stdio and exercises every request it handles, against the public
+// prompts only (a local prompts-private/ folder could shadow them).
 import assert from "node:assert/strict";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,7 +9,12 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const client = new Client({ name: "smoke-test", version: "0.0.0" });
 await client.connect(
-  new StdioClientTransport({ command: process.execPath, args: [path.join(root, "server.js")], stderr: "ignore" }),
+  new StdioClientTransport({
+    command: process.execPath,
+    args: [path.join(root, "server.js")],
+    env: { ...process.env, PRIVATE_PROMPTS_DIR: path.join(root, "test", "no-private-prompts") },
+    stderr: "ignore",
+  }),
 );
 
 try {

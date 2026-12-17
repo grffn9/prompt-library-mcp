@@ -1,3 +1,6 @@
 node_modules/
 npm-debug.log*
 .DS_Store
+
+# Personal prompts: a separate private repo cloned here (see README)
+prompts-private/
