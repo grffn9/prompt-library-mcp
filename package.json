@@ -1,6 +1,6 @@
 {
   "name": "prompt-library-mcp",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "An MCP server that serves one library of markdown prompt templates to every AI tool you use: Claude Code, Claude Desktop, GitHub Copilot in VS Code, and Antigravity.",
   "keywords": [
     "mcp",

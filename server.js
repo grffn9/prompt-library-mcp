@@ -19,6 +19,7 @@ import {
   ErrorCode,
 } from "@modelcontextprotocol/sdk/types.js";
 import { loadPrompts as loadFrom, render as renderPrompt, resolvePromptDirs, MissingArgumentsError } from "./lib/prompts.js";
+import { PrivateSync, syncMode } from "./lib/git-sync.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const DIRS = resolvePromptDirs(process.env, here);
@@ -33,7 +34,19 @@ const logOnce = (msg) => {
   }
 };
 
-const loadPrompts = () => loadFrom(DIRS, logOnce);
+// Git sync for the private folder (see lib/git-sync.js). It runs in the background, so a request
+// never waits on the network: a pull lands on disk, and the next request reads it.
+const sync = new PrivateSync(DIRS.private, { mode: syncMode(process.env.PROMPT_GIT_SYNC) });
+const runSync = (options) =>
+  sync
+    .sync(options)
+    .then((warnings) => warnings.forEach(logOnce))
+    .catch((err) => logOnce(`git sync failed: ${err.message}`));
+
+const loadPrompts = () => {
+  runSync();
+  return loadFrom(DIRS, logOnce);
+};
 
 function render(prompt, values) {
   try {
@@ -53,7 +66,7 @@ async function getPromptOrThrow(name) {
 // ---------- MCP server ----------
 
 const server = new Server(
-  { name: "prompt-library", version: "0.2.0" },
+  { name: "prompt-library", version: "0.3.0" },
   { capabilities: { prompts: { listChanged: true }, tools: {} } },
 );
 
@@ -142,13 +155,21 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
 // Tell clients when the prompt list changes (clients that support it refresh their menus).
 // Watches both folders. A private folder created after startup is loaded on the next request, but
 // edits in it don't notify clients until the server restarts.
+// Edits in the private folder are also committed and pushed a few seconds after they stop.
 let timer;
-function watchPrompts(dir) {
+let syncTimer;
+const isGitInternal = (file) => String(file ?? "").split(/[\\/]/)[0] === ".git";
+function watchPrompts(dir, { syncOnChange = false } = {}) {
   if (!dir || !existsSync(dir)) return;
   try {
-    watch(dir, { recursive: true }, () => {
+    watch(dir, { recursive: true }, (_event, file) => {
+      if (isGitInternal(file)) return;
       clearTimeout(timer);
       timer = setTimeout(() => server.sendPromptListChanged().catch(() => {}), 250);
+      if (syncOnChange) {
+        clearTimeout(syncTimer);
+        syncTimer = setTimeout(() => runSync(), 3000);
+      }
     }).on("error", (err) => log(`file watch stopped for ${dir}: ${err.message}`));
   } catch (err) {
     log(`file watching unavailable for ${dir}: ${err.message}`);
@@ -157,8 +178,12 @@ function watchPrompts(dir) {
 
 await server.connect(new StdioServerTransport());
 watchPrompts(DIRS.public);
-watchPrompts(DIRS.private);
+watchPrompts(DIRS.private, { syncOnChange: true });
+const syncState = await sync.enabled();
 log(
   `serving prompts from ${DIRS.public}` +
-    (DIRS.private && existsSync(DIRS.private) ? ` and private prompts from ${DIRS.private}` : ""),
+    (DIRS.private && existsSync(DIRS.private) ? ` and private prompts from ${DIRS.private}` : "") +
+    (syncState.ok ? " (git sync on)" : ""),
 );
+if (!syncState.ok && sync.mode === "on" && syncState.why) log(`git sync is on, but ${syncState.why}`);
+if (syncState.ok) runSync({ force: true });
