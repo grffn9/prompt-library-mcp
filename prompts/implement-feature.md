@@ -36,8 +36,6 @@ Settle the requirements yourself, until you could write the acceptance criteria 
 - Cover behavior and edge cases, error handling, the interface (API, UI, CLI), data and persistence, and what's out of scope.
 - Record each decision that mattered and why, for the PR description and the report.
 
-Also look for ways to make the feature more reusable. I often build things tailored to my own situation that would work for other people with a little generalization. For example, a job-scanning tool built around my own resume and preferences could serve anyone if those became inputs, with an AI step handling whatever each person supplies. Note one to three concrete suggestions, such as turning hard-coded personal details into config or arguments, letting an AI step interpret free-form input instead of a fixed format, or separating the general logic from my specific setup. Give a rough sense of the extra work each adds. List them in the report rather than building them, because they're outside the scope I asked for. If the feature is already general, or generalizing it wouldn't pay off, say so in a line.
-
 ## 3. Plan
 
 Write a short plan:
@@ -134,5 +132,4 @@ Finish with a concise summary:
 - Copilot's comments: which you fixed, and which you declined and why, or that Copilot review was unavailable and what showed it
 - Anything not done or done differently from the plan, and why
 - Design decisions and assumptions you made
-- Reusability suggestions from phase 2
 - Follow-up issues you filed, with links and priorities, highest first, plus any existing issues that already covered an item (or the drafted issues, if you couldn't file them)
