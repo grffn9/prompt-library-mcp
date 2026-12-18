@@ -43,8 +43,6 @@ If you can't search the web where you're running, compare the options you alread
 
 Make design decisions yourself rather than asking me about them, because a question would stall the pipeline. If something important is unclear, such as what the tool actually does, how it's used (CLI, script, web page, library), or a constraint that changes the design, pick the most likely reading and the simplest option that fits it. List your decisions and assumptions in the final report.
 
-Also consider who else could use this tool. My descriptions are often tailored to me, but the same tool frequently works for other people once the personal parts become inputs. For example, a job scanner built around my resume and target roles could serve anyone if it took a resume and preferences as inputs and let an AI handle matching them. Come up with 1 to 3 concrete suggestions for making the tool reusable, each saying what would change and roughly how much complexity it adds. Build the version I described and put the suggestions in the report. If the tool is inherently specific to me and no suggestion is worth making, say so in one line.
-
 ## 3. Choose the stack
 
 Use the language and tools I named, if any. Otherwise pick the simplest stack that fits the job well, such as a Python CLI managed with uv or a small TypeScript/Node project, and give a one-line reason. Prefer the standard library and a few well-known dependencies over a large framework.
@@ -55,7 +53,7 @@ You're most likely running from my general dev folder, so create a new folder in
 
 Then build:
 
-- **The tool itself:** a working v1 that does what the description asks, with sensible error messages for bad input. Use a clear, conventional layout for the stack. Keep my personal details, such as names, file paths, and search criteria, in a config file or arguments rather than hard-coded, so making the tool reusable later is cheap.
+- **The tool itself:** a working v1 that does what the description asks, with sensible error messages for bad input. Use a clear, conventional layout for the stack. Keep my personal details, such as names, file paths, and search criteria, in a config file or arguments rather than hard-coded.
 - **README.md:** what the tool does, how to install it, and how to use it, with a real usage example.
 - **.gitignore** suited to the stack.
 - **A dependency manifest** (such as `pyproject.toml` or `package.json`) with pinned or locked versions, so the setup is reproducible.
@@ -83,7 +81,7 @@ If tests, lint, or the manual run still fail after a reasonable attempt to fix t
 
 ## 7. File follow-up issues
 
-Once the repo is pushed, turn the next steps and open items into GitHub issues in the new repo, so the remaining work is tracked where I and other agents will find it rather than only in your report. Open items include parts of the description you didn't build or simplified, checks you couldn't run (such as ones needing an API key), known limitations or rough edges, and things you left out in step 4 but think are clearly worth having, such as CI. Keep the reusability suggestions from step 2 in the report rather than filing them, since I haven't decided whether I want them. If there are no open items, say so and skip this step.
+Once the repo is pushed, turn the next steps and open items into GitHub issues in the new repo, so the remaining work is tracked where I and other agents will find it rather than only in your report. Open items include parts of the description you didn't build or simplified, checks you couldn't run (such as ones needing an API key), known limitations or rough edges, and things you left out in step 4 but think are clearly worth having, such as CI. If there are no open items, say so and skip this step.
 
 Size each issue so it can be finished in one focused pull request, roughly a day or two of work, and done independently of the others where possible. Split anything bigger into separate issues, and group closely related small items into one rather than filing many trivial issues. Each issue should have:
 
@@ -114,5 +112,4 @@ Finish with a concise summary:
 - How to install, run, and test it
 - Test, lint, and manual-run results
 - Design decisions and assumptions you made
-- Reusability suggestions from step 2
 - Follow-up issues you filed, with links and priorities, highest first (or the drafted issues, if you couldn't file them)
