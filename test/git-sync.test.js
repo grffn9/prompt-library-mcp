@@ -185,3 +185,140 @@ test("the server commits and pushes a private prompt edit by itself", async (t) 
     await client.close(); // before the temp folder is removed: Windows won't delete a watched folder
   }
 });
+
+// Both machines change the same line: b's edit is pushed, and a's is committed but clashes with it.
+async function clash(t) {
+  const m = await machines(t);
+  await writeFile(path.join(m.b, "p.md"), "from b\n");
+  assert.deepEqual(await new PrivateSync(m.b).sync(), []);
+  await writeFile(path.join(m.a, "p.md"), "from a\n");
+  git(m.a, "add", "--all");
+  git(m.a, "commit", "--quiet", "-m", "a's edit");
+  git(m.a, "fetch", "--quiet");
+  return m;
+}
+const remoteFile = (m, file) => git(m.remote, "show", `main:${file}`);
+
+test("sync waits while a merge is being resolved by hand, then carries on", async (t) => {
+  const m = await clash(t);
+  const sync = new PrivateSync(m.a);
+  assert.throws(() => git(m.a, "merge", "origin/main"));
+  for (const options of [{}, { force: true }]) {
+    assert.match((await sync.sync(options))[0], /git sync is paused: a merge is in progress/);
+  }
+  assert.match(git(m.a, "status", "--porcelain"), /^AA p\.md/m);
+  assert.equal(remoteFile(m, "p.md"), "from b");
+
+  await writeFile(path.join(m.a, "p.md"), "both\n");
+  git(m.a, "add", "--all");
+  git(m.a, "commit", "--quiet", "-m", "Merge");
+  assert.deepEqual(await sync.sync({ force: true }), []); // the resolved conflict doesn't come back
+  assert.equal(remoteFile(m, "p.md"), "both");
+});
+
+test("sync never aborts or commits into a rebase it didn't start", async (t) => {
+  const m = await clash(t);
+  const sync = new PrivateSync(m.a);
+  assert.equal((await sync.enabled()).ok, true); // known to be a clone before the rebase starts
+  assert.throws(() => git(m.a, "rebase", "origin/main"));
+  await writeFile(path.join(m.a, "p.md"), "half done\n");
+  const head = git(m.a, "rev-parse", "HEAD");
+  assert.match((await sync.sync({ force: true }))[0], /paused: a rebase is in progress/);
+  assert.equal(await readFile(path.join(m.a, "p.md"), "utf8"), "half done\n");
+  assert.equal(git(m.a, "rev-parse", "HEAD"), head);
+});
+
+test("a conflict keeps being reported, and later edits are kept but not pushed", async (t) => {
+  const m = await clash(t);
+  const sync = new PrivateSync(m.a);
+  assert.match((await sync.sync())[0], /git pull failed: .*could not apply/);
+  assert.match((await sync.sync())[0], /git pull failed/); // within the interval
+  await writeFile(path.join(m.a, "new.md"), "New\n");
+  assert.match((await sync.sync())[0], /git pull failed/);
+  assert.match(git(m.a, "status", "--branch", "--porcelain"), /^## main\.\.\.origin\/main \[ahead 2, behind 1\]$/);
+  assert.equal(remoteFile(m, "p.md"), "from b");
+});
+
+test("a GIT_DIR inherited from a git hook doesn't redirect private prompts", async (t) => {
+  const { a, b, base } = await machines(t);
+  const plain = path.join(base, "plain");
+  await mkdir(plain);
+  await writeFile(path.join(plain, "secret.md"), "Secret");
+  process.env.GIT_DIR = path.join(b, ".git");
+  try {
+    assert.match((await new PrivateSync(plain, { mode: "on" }).sync({ force: true }))[0], /git sync is on, but/);
+    await writeFile(path.join(a, "mine.md"), "Mine");
+    assert.deepEqual(await new PrivateSync(a).sync(), []);
+  } finally {
+    delete process.env.GIT_DIR;
+  }
+  assert.equal(git(b, "log", "-1", "--format=%s"), "Start");
+  assert.equal(git(a, "log", "-1", "--format=%s"), "Update private prompts");
+});
+
+test("sync stops if the folder's own .git goes away, leaving the repo around it alone", async (t) => {
+  const { remote, a } = await machines(t);
+  const inner = path.join(a, "prompts-private");
+  git(a, "clone", "--quiet", remote, inner);
+  configure(inner);
+  const sync = new PrivateSync(inner, { mode: "on" });
+  assert.deepEqual(await sync.sync({ force: true }), []);
+  await rm(path.join(inner, ".git"), { recursive: true, force: true, maxRetries: 5 });
+  await writeFile(path.join(a, "wip.txt"), "WIP");
+  assert.match((await sync.sync({ force: true }))[0], /isn't the top of its own git clone/);
+  assert.match(git(a, "status", "--porcelain"), /\?\? wip\.txt/);
+  assert.equal(git(a, "rev-list", "--count", "HEAD"), "1");
+});
+
+test("syncs waiting for a running one share a single run, and two servers take turns", async (t) => {
+  const { a } = await machines(t);
+  const sync = new PrivateSync(a);
+  const first = sync.sync();
+  const second = sync.sync();
+  await first;
+  assert.notEqual(sync.sync(), second); // the second has started, so a new one is needed
+  const other = new PrivateSync(a);
+  const results = await Promise.all([sync.sync({ force: true }), other.sync({ force: true })]);
+  assert.deepEqual(results, [[], []]);
+  assert.equal(existsSync(path.join(a, ".git", "prompt-sync.lock")), false);
+
+  const one = new PrivateSync(a, { mode: "off" });
+  const runs = [one.sync(), one.sync(), one.sync({ force: true })];
+  assert.equal(runs[1], runs[0]);
+  await Promise.all(runs);
+});
+
+test("list_prompts shows a sync problem, and the server exits when its client goes away", async (t) => {
+  const { spawn } = await import("node:child_process");
+  const m = await clash(t);
+  const pub = path.join(m.base, "public");
+  await mkdir(pub);
+  const server = spawn(process.execPath, [path.join(import.meta.dirname, "..", "server.js")], {
+    env: { ...process.env, PROMPTS_DIR: pub, PRIVATE_PROMPTS_DIR: m.a, PROMPT_GIT_SYNC: "" },
+    stdio: ["pipe", "pipe", "pipe"],
+  });
+  t.after(() => server.kill());
+  const exited = new Promise((resolve) => server.once("exit", resolve));
+  let out = "";
+  let err = "";
+  server.stdout.on("data", (d) => (out += d));
+  server.stderr.on("data", (d) => (err += d));
+  const until = async (ok, what) => {
+    const deadline = Date.now() + 60_000;
+    while (!ok()) {
+      assert.ok(Date.now() < deadline, `${what}\n${err}`);
+      await new Promise((r) => setTimeout(r, 100));
+    }
+  };
+  const send = (msg) => server.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", ...msg })}\n`);
+  const params = { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "0" } };
+  send({ id: 1, method: "initialize", params });
+  await until(() => /git pull failed/.test(err), "the conflict is logged");
+  send({ method: "notifications/initialized" });
+  send({ id: 2, method: "tools/call", params: { name: "list_prompts", arguments: {} } });
+  await until(() => out.includes('"id":2'), "list_prompts answers");
+  assert.match(out, /Git sync problem: git pull failed/);
+
+  server.stdin.end(); // no kill, as when the client has crashed
+  assert.equal(await Promise.race([exited, new Promise((r) => setTimeout(r, 60_000, "still running"))]), 0);
+});
