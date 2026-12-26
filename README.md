@@ -212,6 +212,7 @@ a subfolder of another repo is left alone. Set `PROMPT_GIT_SYNC` to control it:
 | `new-context` | Starts a saved context for an area of your work, for a context-library MCP server |
 | `update-context` | At the end of a session, proposes updates to a saved context |
 | **Job search** | |
+| `position-description` | Interviews you about one position, then writes a complete, neutral description of what you did, in 4,000 characters or less |
 | `resume-bullets` | Turns notes about a role into a resume entry with two-line bullets |
 | `tailor-resume` | Tailors a resume to a posting from an experience bank and saves a ready-to-submit file |
 | `profile-resume` | Writes a one-page resume from profile experiences, styled after an uploaded resume |
