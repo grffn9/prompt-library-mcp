@@ -129,7 +129,7 @@ Explain {{topic}} to someone at the {{level}} level.
   frontmatter is optional, and becomes an empty string if it isn't supplied. A missing required
   argument is an error.
 - **Subfolders:** allowed. Names must be unique across a folder and its subfolders.
-- **Skipped files:** names starting with `_` (such as `_draft.md`), `README.md`, and anything inside
+- **Skipped files:** names starting with `_` (such as `_draft.md`) or `.`, `README.md`, and anything inside
   a dot-folder such as `.git`.
 - **Argument order:** Claude Code splits arguments on spaces, so prefer one-word arguments. Put any
   free-text argument last, make it optional, and have the prompt ask for it if it's missing.
@@ -163,11 +163,15 @@ it in sync on its own:
   by hand, or one `create-prompt` or `edit-prompt` wrote), the server commits everything with the
   message "Update private prompts" and pushes.
 - **Other machines' edits are pulled.** On startup, and then at most once a minute as prompts are
-  requested, the server runs `git pull --rebase`. Sync runs in the background, so a request never
+  requested, the server fetches and rebases onto them, as `git pull --rebase` does. Sync runs in the background, so a request never
   waits on the network; a pulled prompt shows up on the next request.
+- **It stays out of your way.** While a merge, rebase or conflict of your own is unfinished in the
+  folder, sync pauses. It carries on once you've finished.
 - **Failures never break the server.** A failed pull is undone, so the folder is never left
-  mid-rebase, and a failed push is retried on the next sync. Both are logged to stderr. Git is run
-  with terminal prompts turned off, so it never hangs waiting for a password.
+  mid-rebase, and it's retried within about a minute, as is a failed push. If two machines changed
+  the same line, sync can't continue until you run `git pull` in the folder and fix the conflict.
+  Problems are logged to stderr and shown by `list_prompts`. Git is run with terminal prompts and
+  sign-in windows turned off, so sign in once by hand first.
 
 Only the private folder is synced, never `prompts/` or this repo, and a private folder that is just
 a subfolder of another repo is left alone. Set `PROMPT_GIT_SYNC` to control it:
@@ -182,8 +186,9 @@ a subfolder of another repo is left alone. Set `PROMPT_GIT_SYNC` to control it:
   folder created later is picked up without a restart.
 - **A private prompt with the same name as a public one wins.** That lets you keep a personal
   version of a shared prompt. The override is logged to stderr once.
-- `list_prompts` reports both folder paths and marks private prompts `[private]`, so
-  `edit-prompt` knows which file, and which repo, to change.
+- `list_prompts` reports both folder paths, marks private prompts `[private]`, and gives the file of
+  any prompt that isn't in `<name>.md`, so `edit-prompt` knows which file, and which repo, to change.
+  It also lists files it had to skip, such as ones with broken frontmatter.
 - CI fails if anything under `prompts-private/` is ever committed to this repo.
 
 ## Prompts

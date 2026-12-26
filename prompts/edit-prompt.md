@@ -24,7 +24,7 @@ Some tools split arguments on spaces, so `changes` may arrive empty or cut off a
 
 Work through these steps in order:
 
-1. **Load the prompt.** Call the prompt library's `list_prompts` tool to get the prompts folder path, then read the raw file `<prompts folder>/<name>.md`. A prompt marked `[private]` lives in the private prompts folder it reports instead, which is its own git repo. Read the file itself rather than using `get_prompt`, because `get_prompt` fills in the placeholders and you need to see the argument syntax. If no prompt has that name, list the closest matches and ask which I meant. If you can't call the tool or read files where you're running, ask me to paste the prompt.
+1. **Load the prompt.** Call the prompt library's `list_prompts` tool to get the prompts folder path, then read the raw file `<prompts folder>/<name>.md`, or the path after `[file: ...]` in that folder if the list shows one. A prompt marked `[private]` lives in the private prompts folder it reports instead, which is its own git repo. Read the file itself rather than using `get_prompt`, because `get_prompt` fills in the placeholders and you need to see the argument syntax. If no prompt has that name, list the closest matches and ask which I meant. If you can't call the tool or read files where you're running, ask me to paste the prompt.
 
 2. **Check whether the change is already covered.** Compare each part of my requested change against what the prompt already says, judging by meaning rather than exact wording.
    - Fully covered: quote the lines that already handle it, explain briefly, and stop without editing.

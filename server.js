@@ -37,15 +37,20 @@ const logOnce = (msg) => {
 // Git sync for the private folder (see lib/git-sync.js). It runs in the background, so a request
 // never waits on the network: a pull lands on disk, and the next request reads it.
 const sync = new PrivateSync(DIRS.private, { mode: syncMode(process.env.PROMPT_GIT_SYNC) });
+let syncProblem = ""; // what the last sync reported; list_prompts shows it, as few people see stderr
 const runSync = (options) =>
   sync
     .sync(options)
-    .then((warnings) => warnings.forEach(logOnce))
-    .catch((err) => logOnce(`git sync failed: ${err.message}`));
+    .catch((err) => [`git sync failed: ${err.message}`])
+    .then((warnings) => {
+      const problem = warnings.join("; ");
+      if (problem !== syncProblem) log(problem || "git sync works again");
+      syncProblem = problem;
+    });
 
-const loadPrompts = () => {
+const loadPrompts = (skipped) => {
   runSync();
-  return loadFrom(DIRS, logOnce);
+  return loadFrom(DIRS, logOnce, skipped);
 };
 
 function render(prompt, values) {
@@ -58,8 +63,15 @@ function render(prompt, values) {
 }
 
 async function getPromptOrThrow(name) {
-  const prompt = (await loadPrompts()).get(name);
-  if (!prompt) throw new McpError(ErrorCode.InvalidParams, `Unknown prompt: ${name}`);
+  const skipped = [];
+  const prompt = (await loadPrompts(skipped)).get(name);
+  if (!prompt) {
+    const bad = skipped.find((s) => path.basename(s.file).replace(/\.md$/i, "") === name);
+    throw new McpError(
+      ErrorCode.InvalidParams,
+      bad ? `Prompt ${name} can't be read (${bad.file}): ${bad.reason}` : `Unknown prompt: ${name}`,
+    );
+  }
   return prompt;
 }
 
@@ -94,6 +106,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
       description:
         "List the prompts in the user's prompt library, with their descriptions and arguments, " +
         "and the folder path where prompt files live (new prompts are added as <name>.md there). " +
+        "A prompt whose file isn't <name>.md is followed by [file: <path in that folder>]. " +
         "Prompts marked [private] live in the private prompts folder it also reports.",
       inputSchema: { type: "object", properties: {} },
       annotations: { readOnlyHint: true },
@@ -124,19 +137,22 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
   const text = (t) => ({ content: [{ type: "text", text: t }] });
   try {
     if (req.params.name === "list_prompts") {
-      const prompts = [...(await loadPrompts()).values()];
+      const skipped = [];
+      const prompts = [...(await loadPrompts(skipped)).values()];
       const header =
         `Prompts folder: ${DIRS.public}\n` +
         (DIRS.private && existsSync(DIRS.private)
           ? `Private prompts folder: ${DIRS.private} (prompts marked [private] live here)\n`
-          : "");
+          : "") +
+        (syncProblem ? `Git sync problem: ${syncProblem}\n` : "") +
+        skipped.map((s) => `Skipped, can't be read: ${s.file}: ${s.reason}\n`).join("");
       if (!prompts.length) return text(`${header}\nNo prompts found.`);
       return text(
         `${header}\n` +
         prompts
           .map((p) => {
             const args = p.arguments.map((a) => (a.required ? a.name : `${a.name}?`)).join(", ");
-            return `- ${p.name}${p.private ? " [private]" : ""}${args ? ` (${args})` : ""}${p.description ? `: ${p.description}` : ""}`;
+            return `- ${p.name}${p.private ? " [private]" : ""}${p.path === `${p.name}.md` ? "" : ` [file: ${p.path}]`}${args ? ` (${args})` : ""}${p.description ? `: ${p.description}` : ""}`;
           })
           .join("\n"),
       );
@@ -158,11 +174,13 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
 // Edits in the private folder are also committed and pushed a few seconds after they stop.
 let timer;
 let syncTimer;
+let closing = false;
+const watchers = [];
 const isGitInternal = (file) => String(file ?? "").split(/[\\/]/)[0] === ".git";
 function watchPrompts(dir, { syncOnChange = false } = {}) {
-  if (!dir || !existsSync(dir)) return;
+  if (closing || !dir || !existsSync(dir)) return;
   try {
-    watch(dir, { recursive: true }, (_event, file) => {
+    const watcher = watch(dir, { recursive: true }, (_event, file) => {
       if (isGitInternal(file)) return;
       clearTimeout(timer);
       timer = setTimeout(() => server.sendPromptListChanged().catch(() => {}), 250);
@@ -170,11 +188,23 @@ function watchPrompts(dir, { syncOnChange = false } = {}) {
         clearTimeout(syncTimer);
         syncTimer = setTimeout(() => runSync(), 3000);
       }
-    }).on("error", (err) => log(`file watch stopped for ${dir}: ${err.message}`));
+    });
+    watcher.on("error", (err) => log(`file watch stopped for ${dir}: ${err.message}`));
+    watchers.push(watcher);
   } catch (err) {
     log(`file watching unavailable for ${dir}: ${err.message}`);
   }
 }
+
+// The client is gone once stdin closes, even if it crashed. With the watchers closed, Node exits by
+// itself after any request or sync that is still running.
+function stop() {
+  closing = true;
+  clearTimeout(timer);
+  clearTimeout(syncTimer);
+  for (const watcher of watchers) watcher.close();
+}
+process.stdin.once("end", stop).once("close", stop);
 
 await server.connect(new StdioServerTransport());
 watchPrompts(DIRS.public);
@@ -185,5 +215,4 @@ log(
     (DIRS.private && existsSync(DIRS.private) ? ` and private prompts from ${DIRS.private}` : "") +
     (syncState.ok ? " (git sync on)" : ""),
 );
-if (!syncState.ok && sync.mode === "on" && syncState.why) log(`git sync is on, but ${syncState.why}`);
-if (syncState.ok) runSync({ force: true });
+if (!closing && (syncState.ok || sync.mode === "on")) runSync({ force: true });
