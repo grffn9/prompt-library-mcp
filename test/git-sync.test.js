@@ -1,9 +1,10 @@
 // Git sync for the private prompts folder, against real git repos in a temp folder.
-import { test } from "node:test";
+import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import net from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { PrivateSync, syncMode } from "../lib/git-sync.js";
@@ -321,4 +322,119 @@ test("list_prompts shows a sync problem, and the server exits when its client go
 
   server.stdin.end(); // no kill, as when the client has crashed
   assert.equal(await Promise.race([exited, new Promise((r) => setTimeout(r, 60_000, "still running"))]), 0);
+});
+
+// A server on this machine that accepts connections and never answers. A process that has connected
+// is alive for as long as its connection is open, so this also shows what git left running.
+async function silentServer(t) {
+  const open = new Set();
+  const silent = { connections: 0, open };
+  const server = net.createServer((socket) => {
+    silent.connections++;
+    open.add(socket);
+    socket.on("error", () => {}).on("close", () => open.delete(socket)).resume();
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => {
+    for (const socket of open) socket.destroy(); // ends whatever is still waiting for an answer
+    server.close();
+  });
+  silent.port = server.address().port;
+  // Whether everything that connected is gone. The wait is only for the news of it to arrive:
+  // nothing here ever times out by itself, so a process left running is still there at the end.
+  silent.allGone = async () => {
+    for (let i = 0; i < 50 && open.size; i++) await new Promise((r) => setTimeout(r, 100));
+    return open.size === 0;
+  };
+  return silent;
+}
+
+// A git filter that never finishes and won't stop when asked, so git hangs while it holds index.lock.
+async function hangingFilter(m, kind, file, silent) {
+  const script = path.join(m.base, "hang.mjs");
+  await writeFile(
+    script,
+    `import net from "node:net";
+process.on("SIGTERM", () => {});
+const end = () => process.exit(1);
+net.connect(${silent.port}, "127.0.0.1").on("error", end).on("close", end).resume();
+`,
+  );
+  const command = [process.execPath, script].map((p) => `"${p.replaceAll("\\", "/")}"`).join(" ");
+  git(m.a, "config", `filter.hang.${kind}`, command);
+  await writeFile(path.join(m.a, ".git", "info", "attributes"), `${file} filter=hang\n`);
+  return () => git(m.a, "config", "--unset", `filter.hang.${kind}`);
+}
+
+// Records, each time sync runs `rebase --abort`, whether what the stopped git had started is gone.
+function watchAborts(sync, silent) {
+  const goneAtAbort = [];
+  const run = sync.git.bind(sync);
+  sync.git = async (...args) => {
+    if (args.includes("--abort")) goneAtAbort.push(await silent.allGone());
+    return run(...args);
+  };
+  return goneAtAbort;
+}
+
+// Long enough for the git commands around the one that hangs, even on a busy machine.
+const gitTimeoutMs = 10_000;
+
+describe("a git command that takes too long", { concurrency: true }, () => {
+  test("a remote that never answers: nothing is left running when the pull is undone", async (t) => {
+    const { a, remote } = await machines(t);
+    const silent = await silentServer(t);
+    git(a, "config", "http.proxy", "");
+    git(a, "remote", "set-url", "origin", `http://127.0.0.1:${silent.port}/prompts.git`);
+    const sync = new PrivateSync(a, { gitTimeoutMs });
+    const goneAtAbort = watchAborts(sync, silent);
+
+    assert.match((await sync.sync())[0], /git pull failed/);
+    assert.ok(silent.connections > 0, "git reached the remote");
+    assert.deepEqual(goneAtAbort, [true]);
+
+    git(a, "remote", "set-url", "origin", remote);
+    assert.deepEqual(await sync.sync({ force: true }), []);
+  });
+
+  test("git add: its filter is stopped too, and no index.lock blocks the next sync", async (t) => {
+    const m = await machines(t);
+    const silent = await silentServer(t);
+    const removeFilter = await hangingFilter(m, "clean", "mine.md", silent);
+    await writeFile(path.join(m.a, "mine.md"), "Mine");
+    const sync = new PrivateSync(m.a, { gitTimeoutMs });
+
+    assert.match((await sync.sync())[0], /git commit failed/);
+    assert.ok(silent.connections > 0, "the filter ran");
+    const gone = await silent.allGone();
+    const locked = existsSync(path.join(m.a, ".git", "index.lock"));
+    assert.deepEqual({ gone, locked }, { gone: true, locked: false });
+
+    removeFilter();
+    assert.deepEqual(await sync.sync({ force: true }), []);
+    assert.equal(remoteFile(m, "mine.md"), "Mine");
+  });
+
+  test("git rebase: it is undone, and the next sync works", async (t) => {
+    const m = await machines(t);
+    await writeFile(path.join(m.b, "from-b.md"), "B");
+    assert.deepEqual(await new PrivateSync(m.b).sync(), []);
+    const silent = await silentServer(t);
+    const removeFilter = await hangingFilter(m, "smudge", "from-b.md", silent);
+    await writeFile(path.join(m.a, "from-a.md"), "A");
+    const sync = new PrivateSync(m.a, { gitTimeoutMs });
+    const goneAtAbort = watchAborts(sync, silent);
+
+    assert.match((await sync.sync())[0], /git pull failed/);
+    assert.ok(silent.connections > 0, "the filter ran");
+    const left = ["index.lock", "rebase-merge", "rebase-apply"].filter((f) =>
+      existsSync(path.join(m.a, ".git", f)),
+    );
+    assert.deepEqual({ goneAtAbort, left }, { goneAtAbort: [true], left: [] });
+
+    removeFilter();
+    assert.deepEqual(await sync.sync({ force: true }), []);
+    assert.equal(remoteFile(m, "from-a.md"), "A");
+    assert.equal(await readFile(path.join(m.a, "from-b.md"), "utf8"), "B");
+  });
 });
