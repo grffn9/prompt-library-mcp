@@ -170,8 +170,10 @@ it in sync on its own:
 - **Failures never break the server.** A failed pull is undone, so the folder is never left
   mid-rebase, and it's retried within about a minute, as is a failed push. If two machines changed
   the same line, sync can't continue until you run `git pull` in the folder and fix the conflict.
-  Problems are logged to stderr and shown by `list_prompts`. Git is run with terminal prompts and
-  sign-in windows turned off, so sign in once by hand first.
+  A git command that takes longer than 30 seconds, such as a fetch from a remote that never answers,
+  is stopped along with everything it started. Problems are logged to stderr and shown by
+  `list_prompts`. Git is run with terminal prompts and sign-in windows turned off, so sign in once
+  by hand first.
 
 Only the private folder is synced, never `prompts/` or this repo, and a private folder that is just
 a subfolder of another repo is left alone. Set `PROMPT_GIT_SYNC` to control it:

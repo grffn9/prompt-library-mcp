@@ -1,7 +1,7 @@
 // Git sync for the private prompts folder, against real git repos in a temp folder.
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import net from "node:net";
@@ -290,7 +290,6 @@ test("syncs waiting for a running one share a single run, and two servers take t
 });
 
 test("list_prompts shows a sync problem, and the server exits when its client goes away", async (t) => {
-  const { spawn } = await import("node:child_process");
   const m = await clash(t);
   const pub = path.join(m.base, "public");
   await mkdir(pub);
@@ -391,12 +390,37 @@ describe("a git command that takes too long", { concurrency: true }, () => {
     const sync = new PrivateSync(a, { gitTimeoutMs });
     const goneAtAbort = watchAborts(sync, silent);
 
-    assert.match((await sync.sync())[0], /git pull failed/);
+    assert.match((await sync.sync())[0], /git pull failed: git fetch took longer than 10 s/);
     assert.ok(silent.connections > 0, "git reached the remote");
     assert.deepEqual(goneAtAbort, [true]);
 
     git(a, "remote", "set-url", "origin", remote);
     assert.deepEqual(await sync.sync({ force: true }), []);
+  });
+
+  // On Windows a signal can't be caught, and there ending the server never ended its git.
+  const skip = process.platform === "win32" && "no signals on Windows";
+  test("ending the server also ends a git that is still running", { skip }, async (t) => {
+    const silent = await silentServer(t);
+    const { a, base } = await machines(t);
+    git(a, "config", "http.proxy", "");
+    git(a, "remote", "set-url", "origin", `http://127.0.0.1:${silent.port}/prompts.git`);
+    const script = path.join(base, "sync.mjs");
+    const lib = new URL("../lib/git-sync.js", import.meta.url).href;
+    await writeFile(
+      script,
+      `import { PrivateSync } from ${JSON.stringify(lib)};
+await new PrivateSync(${JSON.stringify(a)}).sync({ force: true });
+`,
+    );
+    const child = spawn(process.execPath, [script], { stdio: "ignore" });
+    t.after(() => child.kill("SIGKILL"));
+    const exited = new Promise((resolve) => child.once("exit", (code, signal) => resolve(signal)));
+    while (!silent.connections && child.exitCode === null) await new Promise((r) => setTimeout(r, 50));
+    assert.ok(silent.connections > 0, "git reached the remote");
+    child.kill("SIGTERM");
+    assert.equal(await exited, "SIGTERM");
+    assert.ok(await silent.allGone());
   });
 
   test("git add: its filter is stopped too, and no index.lock blocks the next sync", async (t) => {
