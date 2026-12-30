@@ -325,7 +325,9 @@ test("list_prompts shows a sync problem, and the server exits when its client go
 });
 
 // A server on this machine that accepts connections and never answers. A process that has connected
-// is alive for as long as its connection is open, so this also shows what git left running.
+// is alive for as long as its connection is open, so this also shows what git left running. Start it
+// before making the clones, so that it's also cleaned up first: Windows can't delete a folder that a
+// process left behind is still using.
 async function silentServer(t) {
   const open = new Set();
   const silent = { connections: 0, open };
@@ -382,8 +384,8 @@ const gitTimeoutMs = 10_000;
 
 describe("a git command that takes too long", { concurrency: true }, () => {
   test("a remote that never answers: nothing is left running when the pull is undone", async (t) => {
-    const { a, remote } = await machines(t);
     const silent = await silentServer(t);
+    const { a, remote } = await machines(t);
     git(a, "config", "http.proxy", "");
     git(a, "remote", "set-url", "origin", `http://127.0.0.1:${silent.port}/prompts.git`);
     const sync = new PrivateSync(a, { gitTimeoutMs });
@@ -398,8 +400,8 @@ describe("a git command that takes too long", { concurrency: true }, () => {
   });
 
   test("git add: its filter is stopped too, and no index.lock blocks the next sync", async (t) => {
-    const m = await machines(t);
     const silent = await silentServer(t);
+    const m = await machines(t);
     const removeFilter = await hangingFilter(m, "clean", "mine.md", silent);
     await writeFile(path.join(m.a, "mine.md"), "Mine");
     const sync = new PrivateSync(m.a, { gitTimeoutMs });
@@ -416,10 +418,10 @@ describe("a git command that takes too long", { concurrency: true }, () => {
   });
 
   test("git rebase: it is undone, and the next sync works", async (t) => {
+    const silent = await silentServer(t);
     const m = await machines(t);
     await writeFile(path.join(m.b, "from-b.md"), "B");
     assert.deepEqual(await new PrivateSync(m.b).sync(), []);
-    const silent = await silentServer(t);
     const removeFilter = await hangingFilter(m, "smudge", "from-b.md", silent);
     await writeFile(path.join(m.a, "from-a.md"), "A");
     const sync = new PrivateSync(m.a, { gitTimeoutMs });
